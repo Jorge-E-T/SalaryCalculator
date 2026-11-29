@@ -1,7 +1,7 @@
 /* Service worker: lets the app open offline and be installed on phones and computers.
    Network first: online you always get the newest files; offline the last copy is used.
    Payroll data is never stored here (it stays in the browser's database and in your cloud). */
-const CACHE = 'lacasa-payroll-v5';
+const CACHE = 'lacasa-payroll-v6';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './extras.css', './cloud-sync.css',
   './script.js', './extras.js', './cloud-sync.js', './firebase-config.js', './js/paystubs.js', './js/employees.js', './js/shell.js',
