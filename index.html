@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=6">
+    <link rel="stylesheet" href="css/app.css?v=7">
 </head>
 <body>
 <div class="app" id="app">
@@ -34,6 +34,7 @@
             <a href="#/stubs" data-go="stubs"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h4"/></svg>Pay stubs</a>
             <a href="#/employees" data-go="employees"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 20a5 5 0 0 0-2.5-4.3"/></svg>Employees</a>
             <a href="#/reports" data-go="reports"><svg viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg>Reports</a>
+            <a href="#/w2" data-go="w2" class="admin-only"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>W-2 forms</a>
             <span class="nav-sep">Administration</span>
             <a href="#/settings" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg>Settings</a>
         </nav>
@@ -331,6 +332,61 @@
             </section>
 
             <!-- ================= SETTINGS ================= -->
+            <!-- ================= W-2 ================= -->
+            <section class="page" id="page-w2" data-page="w2">
+                <div class="page-head">
+                    <div><h2 class="page-title">W-2 forms</h2><p class="muted">Employee copies B and C of Form W-2, by the year wages were paid. Print them, save as PDF, or email them to employees who agreed to get them by email.</p></div>
+                </div>
+                <details class="card fold" id="w2EmployerFold">
+                    <summary><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span>Employer details (boxes b and c)</span> <span id="w2ErStatus"></span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <div class="form fold-body">
+                        <div class="row2">
+                            <label class="field"><span>Employer name</span><input type="text" id="w2Er_name"></label>
+                            <label class="field"><span>EIN</span><input type="text" id="w2Er_ein" placeholder="12-3456789" inputmode="numeric"></label>
+                        </div>
+                        <label class="field"><span>Street address</span><input type="text" id="w2Er_street" placeholder="Business street address"></label>
+                        <div class="row3">
+                            <label class="field"><span>City</span><input type="text" id="w2Er_city"></label>
+                            <label class="field"><span>State</span><input type="text" id="w2Er_state" maxlength="2"></label>
+                            <label class="field"><span>ZIP code</span><input type="text" id="w2Er_zip" inputmode="numeric"></label>
+                        </div>
+                        <p class="field-hint">Use the address the IRS has on file for this EIN. Saved on this device.</p>
+                        <div class="btn-row"><button type="button" class="btn btn-primary" id="w2ErSave">Save employer details</button></div>
+                    </div>
+                </details>
+                <div class="card">
+                    <div class="filters">
+                        <label class="field w2-yearpick"><span>Tax year (pay date)</span><select id="w2Year" aria-label="Tax year"></select></label>
+                    </div>
+                    <p class="field-hint period-note" id="w2Info"></p>
+                    <div class="bulkbar">
+                        <label class="check"><input type="checkbox" id="w2All"> <span id="w2Count">Select all</span></label>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-sm" id="w2Print"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>Print</button>
+                            <button type="button" class="btn btn-sm" id="w2Pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
+                            <button type="button" class="btn btn-sm" id="w2Ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4zM9 10h6"/></svg>Ask consent</button>
+                            <button type="button" class="btn btn-sm" id="w2Sheet"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>SSA worksheet</button>
+                            <button type="button" class="btn btn-sm btn-primary" id="w2Email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table" id="w2Table">
+                            <thead><tr><th class="w-check"></th><th>Employee</th><th>SSN</th><th class="num">Box 1 wages</th><th class="num">Box 2 fed. tax</th><th class="num">Box 4 SS tax</th><th class="num">Box 6 Medicare</th><th>Email consent</th><th>Emailed</th><th></th></tr></thead>
+                            <tbody id="w2Body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card w2-help">
+                    <h3>How filing works</h3>
+                    <ol class="steps">
+                        <li>Fill in the employer address above, and check each employee's SSN and address under Employees.</li>
+                        <li>Give each employee Copies B and C by the deadline shown: print them, or email them to employees marked <b>Agreed</b>. Use <b>Ask consent</b> to send the IRS consent notice; mark them agreed when they reply.</li>
+                        <li>File Copy A and the W-3 with the SSA for free at <b>ssa.gov/bso</b> (W-2 Online). Download the <b>SSA worksheet</b> and type in the numbers. It has full SSNs, so keep it private.</li>
+                    </ol>
+                    <p class="field-hint">Box 1 includes bonuses and vacation pay; Box 2 includes tax withheld on bonuses. Have your accountant review the numbers before filing.</p>
+                </div>
+            </section>
+
             <section class="page" id="page-settings" data-page="settings">
                 <div class="page-head">
                     <div><h2 class="page-title">Settings</h2><p class="muted">Cloud sync, email, logins, backups and the phone app.</p></div>
@@ -382,6 +438,7 @@
             <a href="#/stubs" data-go="stubs"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h4"/></svg><span>Stubs</span></a>
             <a href="#/employees" data-go="employees"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 20a5 5 0 0 0-2.5-4.3"/></svg><span>Employees</span></a>
             <a href="#/reports" data-go="reports"><svg viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></svg><span>Reports</span></a>
+            <a href="#/w2" data-go="w2" class="admin-only"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span>W-2</span></a>
             <a href="#/settings" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg><span>Settings</span></a>
         </nav>
     </div>
@@ -446,9 +503,10 @@
 <script src="lib/firebase/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=3"></script>
 <script src="cloud-sync.js?v=3"></script>
-<script src="js/paystubs.js?v=6"></script>
+<script src="js/paystubs.js?v=7"></script>
 <script src="js/employees.js?v=3"></script>
 <script src="js/reports.js?v=6"></script>
-<script src="js/shell.js?v=6"></script>
+<script src="js/w2.js?v=1"></script>
+<script src="js/shell.js?v=7"></script>
 </body>
 </html>
