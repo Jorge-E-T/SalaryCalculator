@@ -65,6 +65,15 @@ function businessDay(s) {
     return d;
 }
 const lastOfMonth = (y, m) => ymd(new Date(y, m, 0));        // m = 1..12
+// Semiweekly: paid Wed–Fri -> deposit by the next Wednesday; paid Sat–Tue -> by the next Friday
+function semiweeklyDue(pay) {
+    const wd = day(pay).getDay();
+    const target = (wd >= 3 && wd <= 5) ? 3 : 5;
+    let d = addDays(pay, 1);
+    while (day(d).getDay() !== target) d = addDays(d, 1);
+    return businessDay(d);
+}
+const DEP_LABEL = { monthly: 'Monthly', semiweekly: 'Twice a week (semiweekly)', quarterly: 'With the 941' };
 function quarterDue(y, q) { return q === 4 ? businessDay(`${y + 1}-01-31`) : businessDay(lastOfMonth(y, q * 3 + 1)); }
 
 /* ---------------------------------------------------------------------
@@ -133,7 +142,7 @@ async function f941(y, q) {
     const dep = (S() ? S().get('deposits', {}) : {})[`941-${y}Q${q}`];
     const ts = taxSettings();
     L.depositsEntered = dep != null && dep !== '';
-    L.l13 = L.depositsEntered ? r2(dep) : (ts.deposit === 'monthly' ? L.l12 : 0);
+    L.l13 = L.depositsEntered ? r2(dep) : (ts.deposit !== 'quarterly' ? L.l12 : 0);
     L.l14 = r2(Math.max(0, L.l12 - L.l13));
     L.l15 = r2(Math.max(0, L.l13 - L.l12));
     // Part 2: tax liability for each month (by pay date)
@@ -142,6 +151,13 @@ async function f941(y, q) {
     if (diff && L.l12) { let i = 2; while (i > 0 && !months[i]) i--; months[i] = r2(months[i] + diff); }
     L.months = months;
     L.small = L.l12 < 2500;
+    // Schedule B (semiweekly): tax liability for each payday
+    const byDay = new Map();
+    rows.forEach(x => byDay.set(x.pay, r2((byDay.get(x.pay) || 0) + x.fed + x.ss + x.med + x.erShare)));
+    L.daily = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => ({ date: d, amount: v }));
+    const dd = r2(L.l12 - L.daily.reduce((a, b) => a + b.amount, 0));
+    if (dd && L.daily.length) L.daily[L.daily.length - 1].amount = r2(L.daily[L.daily.length - 1].amount + dd);
+    L.semi = ts.deposit === 'semiweekly';
     // per employee
     const by = new Map();
     rows.forEach(x => { const e = by.get(x.name) || { name: x.name, gross: 0, fed: 0, ss: 0, med: 0, weeks: 0 }; e.gross += x.gross; e.fed += x.fed; e.ss += x.ss; e.med += x.med; e.weeks++; by.set(x.name, e); });
@@ -231,6 +247,15 @@ async function deadlines() {
             const fl = sum(rows, x => x.flTax) * n(ts.rtRate != null ? ts.rtRate : 2.7) / 100;
             add({ id: `941-${y}Q${q}`, kind: '941', tab: '941', y, q, title: 'Form 941', what: `Federal payroll tax return · Q${q} ${y}`, due: quarterDue(y, q), amount: liab, amountNote: 'total tax for the quarter' });
             add({ id: `rt6-${y}Q${q}`, kind: 'rt6', tab: 'rt6', y, q, title: 'Florida RT-6', what: `Reemployment tax report · Q${q} ${y}`, due: quarterDue(y, q), amount: r2(fl), amountNote: 'tax due' });
+        }
+        if (ts.deposit === 'semiweekly') {
+            const days = [...new Set(all.filter(x => x.year === y && x.pay <= addDays(today, 7)).map(x => x.pay))].sort();
+            days.forEach(pd => {
+                const rows = all.filter(x => x.pay === pd);
+                const liab = sum(rows, x => x.fed + x.ss + x.med + x.erShare);
+                if (!liab) return;
+                add({ id: `dep-${pd}`, kind: 'deposit', tab: '941', y, q: Math.ceil(Number(pd.slice(5, 7)) / 3), title: 'Federal tax deposit', what: `Payday ${nice(pd)} payroll taxes · pay on EFTPS`, due: semiweeklyDue(pd), amount: liab, amountNote: 'to deposit' });
+            });
         }
         if (ts.deposit === 'monthly') {
             for (let m = 1; m <= 12; m++) {
@@ -362,7 +387,7 @@ async function renderCalendar() {
             <div class="kpi ${overdue.length ? 'bad' : ''}"><span>Overdue</span><b>${overdue.length}</b></div>
             <div class="kpi ${soon.length ? 'warn' : ''}"><span>Due in the next 14 days</span><b>${soon.length}</b></div>
             <div class="kpi"><span>Next deadline</span><b>${upcoming[0] ? h(nice(upcoming[0].due)) : '—'}</b><small>${upcoming[0] ? h(upcoming[0].title) : ''}</small></div>
-            <div class="kpi"><span>Deposit schedule</span><b>${ts.deposit === 'monthly' ? 'Monthly' : 'With the 941'}</b><small>change in Business &amp; tax settings</small></div>
+            <div class="kpi"><span>Deposit schedule</span><b>${DEP_LABEL[ts.deposit] || 'Monthly'}</b><small>change in Settings → Business &amp; tax settings</small></div>
         </div>
         <div class="card">
             <div class="card-head"><h3>Deadlines</h3><p class="field-hint">Mark each one done after you file or pay. The marks sync to your other devices.</p></div>
@@ -415,17 +440,23 @@ async function render941() {
                     ['14', 'Balance due', money(L.l14), L.l14 ? 'key' : ''],
                     ['15', 'Overpayment', money(L.l15)]
                 ])}</tbody></table>
-                <label class="field tax-dep"><span>Deposits you made for this quarter (from EFTPS)</span><input type="number" step="0.01" min="0" id="t941Dep" value="${L.depositsEntered ? L.l13 : ''}" placeholder="${ts.deposit === 'monthly' ? amt(L.l12) + ' if every month was deposited' : '0.00'}"></label>
+                <label class="field tax-dep"><span>Deposits you made for this quarter (from EFTPS)</span><input type="number" step="0.01" min="0" id="t941Dep" value="${L.depositsEntered ? L.l13 : ''}" placeholder="${ts.deposit !== 'quarterly' ? amt(L.l12) + ' if every deposit was made' : '0.00'}"></label>
             </div>
             <div class="stack">
                 <div class="card">
                     <div class="card-head"><h3>Part 2 · Deposit schedule</h3></div>
-                    ${L.small ? `<p>Line 12 is less than $2,500: check the <b>first box</b> on line 16. You may pay this with the return.</p>` : `<p>Check <b>“You were a monthly schedule depositor”</b> and enter each month’s tax liability (line 16):</p>`}
+                    ${L.semi ? `<p>Check <b>“You were a semiweekly schedule depositor”</b> (third box on line 16) and attach <b>Schedule B (Form 941)</b> with the tax liability for each payday:</p>
+                    <table class="table"><thead><tr><th>Payday</th><th>Deposit due</th><th class="num">Tax liability</th></tr></thead><tbody>
+                        ${L.daily.map(d => `<tr><td>${h(nice(d.date))}</td><td>${h(nice(semiweeklyDue(d.date)))}</td><td class="num">${money(d.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No paydays in this quarter.</td></tr>'}
+                        <tr class="total-row"><td>Total (must equal line 12)</td><td></td><td class="num">${money(L.daily.reduce((a, b) => a + b.amount, 0))}</td></tr>
+                    </tbody></table>
+                    <p class="field-hint">On Schedule B, write each amount on the line for that payday’s day of the month. Paydays on Monday are due the Friday of the same week.</p>`
+                    : `${L.small ? `<p>Line 12 is less than $2,500: check the <b>first box</b> on line 16. You may pay this with the return.</p>` : `<p>Check <b>“You were a monthly schedule depositor”</b> and enter each month’s tax liability (line 16):</p>`}
                     <table class="table"><thead><tr><th>Month</th><th class="num">Tax liability</th></tr></thead><tbody>
                         ${QM[sel.q].map((m, i) => `<tr><td>Month ${i + 1} · ${h(MONTH(m))}</td><td class="num">${money(L.months[i])}</td></tr>`).join('')}
                         <tr class="total-row"><td>Total (must equal line 12)</td><td class="num">${money(L.months.reduce((a, b) => a + b, 0))}</td></tr>
-                    </tbody></table>
-                    <p class="field-hint">Each month is the federal tax withheld plus both halves of social security and Medicare for paydays in that month.</p>
+                    </tbody></table>`}
+                    <p class="field-hint">Tax liability is the federal tax withheld plus both halves of social security and Medicare for the paydays.</p>
                 </div>
                 <div class="card">
                     <div class="card-head"><h3>By employee</h3></div>
@@ -445,7 +476,8 @@ function STEPS941(L, ts) {
     return [
         ['Pay the tax (deposits)', [
             `Federal payroll taxes must be paid electronically. Enroll once in ${ext('https://www.eftps.gov', 'EFTPS')} (free; the PIN comes by mail).`,
-            ts.deposit === 'monthly' ? 'Monthly schedule: pay each month’s tax (Part 2 amounts) by the <b>15th of the next month</b>. The Calendar tab reminds you.' : 'If line 12 is under $2,500 for the quarter, you may pay it with the return instead of depositing.',
+            ts.deposit === 'semiweekly' ? 'Semiweekly schedule: pay each payday’s tax within days. Wages paid Wednesday–Friday are due the next <b>Wednesday</b>; wages paid Saturday–Tuesday (your Monday paydays) are due the next <b>Friday</b>. The Calendar tab lists each one.'
+                : ts.deposit === 'monthly' ? 'Monthly schedule: pay each month’s tax (Part 2 amounts) by the <b>15th of the next month</b>. The Calendar tab reminds you.' : 'If line 12 is under $2,500 for the quarter, you may pay it with the return instead of depositing.',
             'In EFTPS choose Form 941, the tax period (quarter), and the amount.'
         ]],
         ['File the return (by ' + h(nice(L.due)) + ')', [
@@ -617,7 +649,7 @@ const strip = t => String(t).replace(/<[^>]+>/g, '').replace(/[’]/g, "'").repl
 async function pdf941(L) {
     const er = employer(), ts = taxSettings();
     const { doc, st, ps } = await startPdf(`FORM 941 WORKSHEET · Q${L.q} ${L.year}`, `Due ${nice(L.due)}`, 'LINE 12 TOTAL TAX', money(L.l12));
-    ps.pdfPairs(doc, st, [['EMPLOYER', er.name], ['EIN', er.ein]], [['QUARTER', `Q${L.q} ${L.year}`], ['PAYDAYS', String(L.paydays.length)], ['DEPOSITS', ts.deposit === 'monthly' ? 'Monthly' : 'With return']]);
+    ps.pdfPairs(doc, st, [['EMPLOYER', er.name], ['EIN', er.ein]], [['QUARTER', `Q${L.q} ${L.year}`], ['PAYDAYS', String(L.paydays.length)], ['DEPOSITS', ts.deposit === 'semiweekly' ? 'Semiweekly' : ts.deposit === 'monthly' ? 'Monthly' : 'With return']]);
     ps.pdfTable(doc, st, lineCols, [
         ['1', 'Employees paid for the pay period including ' + MONTH(L.q * 3) + ' 12', String(L.l1)],
         ['2', 'Wages, tips, and other compensation', amt(L.l2)],
@@ -635,7 +667,9 @@ async function pdf941(L) {
         ['14', 'Balance due', amt(L.l14)],
         ['15', 'Overpayment', amt(L.l15)]
     ], null, { fontSize: 9 });
-    ps.pdfTable(doc, st, [{ t: L.small ? 'Line 16: check box 1 (line 12 under $2,500)' : 'Line 16: monthly schedule depositor', w: .7 }, { t: 'Liability', w: .3, r: 1 }],
+    if (L.semi) ps.pdfTable(doc, st, [{ t: 'Line 16: semiweekly depositor - Schedule B (Form 941), by payday', w: .5 }, { t: 'Deposit due', w: .25 }, { t: 'Liability', w: .25, r: 1 }],
+        L.daily.map(d => [nice(d.date), nice(semiweeklyDue(d.date)), amt(d.amount)]), ['Total liability for quarter', '', amt(L.daily.reduce((a, b) => a + b.amount, 0))], { fontSize: 9 });
+    else ps.pdfTable(doc, st, [{ t: L.small ? 'Line 16: check box 1 (line 12 under $2,500)' : 'Line 16: monthly schedule depositor', w: .7 }, { t: 'Liability', w: .3, r: 1 }],
         QM[L.q].map((m, i) => [`Month ${i + 1} (${MONTH(m)})`, amt(L.months[i])]), ['Total liability for quarter', amt(L.months.reduce((a, b) => a + b, 0))], { fontSize: 9 });
     ps.pdfTable(doc, st, [{ t: 'Employee', w: .3 }, { t: 'Weeks', w: .1, r: 1 }, { t: 'Wages', w: .15, r: 1 }, { t: 'Fed. tax', w: .15, r: 1 }, { t: 'SS w/h', w: .15, r: 1 }, { t: 'Medicare w/h', w: .15, r: 1 }],
         L.employees.map(e => [e.name, String(e.weeks), amt(e.gross), amt(e.fed), amt(e.ss), amt(e.med)]), null, { fontSize: 8.5 });
@@ -730,5 +764,5 @@ document.addEventListener('DOMContentLoaded', () => {
     window.refreshEmployeeDropdowns = function () { const r = orig.apply(this, arguments); ledgerCache = null; try { renderAll(); updateBadge(); } catch (e) { /* ignore */ } return r; };
 });
 
-window.Taxes = { deadlines, f941, rt6, f940, ledger, countdown, updateBadge, renderAll, setTab, businessDay, quarterDue, nice };
+window.Taxes = { semiweeklyDue, deadlines, f941, rt6, f940, ledger, countdown, updateBadge, renderAll, setTab, businessDay, quarterDue, nice };
 })();

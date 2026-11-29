@@ -510,8 +510,7 @@ const pickedModels = () => shown.filter(m => picked.has(m.name));
 function guardEmployer() {
     const e = employer();
     if (employerReady(e)) return true;
-    $('w2EmployerFold').open = true;
-    $('w2EmployerFold').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    location.hash = '#/settings/business';
     say('Fill in the employer address first (Box c).', 'error');
     return false;
 }
@@ -524,8 +523,13 @@ function renderEmployer() {
     if ($('txRtAccount') && document.activeElement !== $('txRtAccount')) $('txRtAccount').value = tx.rtAccount || '';
     if ($('txRtRate') && document.activeElement !== $('txRtRate')) $('txRtRate').value = tx.rtRate != null ? tx.rtRate : 2.7;
     const ok = employerReady(e);
-    $('w2ErStatus').innerHTML = ok ? '<span class="chip ok">Complete</span>' : '<span class="chip warn">Address needed</span>';
-    if (!ok) $('w2EmployerFold').open = true;
+    const chip = ok ? '<span class="chip ok">Complete</span>' : '<span class="chip warn">Address needed</span>';
+    ['w2ErStatus', 'w2ErStatus2'].forEach(id => { if ($(id)) $(id).innerHTML = chip; });
+    if ($('taxBizLine')) {
+        const t = tx.deposit === 'semiweekly' ? 'semiweekly deposits' : tx.deposit === 'monthly' ? 'monthly deposits' : 'deposits with the 941';
+        $('taxBizName').textContent = e.name || 'Business & tax settings';
+        $('taxBizLine').textContent = `EIN ${e.ein || '—'} · ${[e.street, e.city, e.state, e.zip].filter(Boolean).join(', ') || 'no address yet'} · ${t} · Florida rate ${Number(tx.rtRate != null ? tx.rtRate : 2.7).toFixed(2)}%`;
+    }
 }
 
 function wire() {
@@ -550,13 +554,13 @@ function wire() {
         const v = k => ($('w2Er_' + k).value || '').trim();
         const e = { name: v('name').toUpperCase(), ein: v('ein'), street: v('street'), city: v('city'), state: v('state').toUpperCase(), zip: v('zip') };
         if (!/^\d{2}-\d{7}$/.test(e.ein)) return say('EIN must look like 12-3456789.', 'error');
-        window.Shared.set('employer', e);
         const rate = parseFloat($('txRtRate').value);
-        window.Shared.set('tax', { deposit: $('txDeposit').value, rtAccount: ($('txRtAccount').value || '').trim(), rtRate: isFinite(rate) ? rate : 2.7 });
+        const tax = { deposit: $('txDeposit').value, rtAccount: ($('txRtAccount').value || '').trim(), rtRate: isFinite(rate) ? rate : 2.7 };   // read everything before saving
+        window.Shared.set('tax', tax);
+        window.Shared.set('employer', e);
         window.dispatchEvent(new Event('tax-settings-saved'));
-        if (employerReady(e)) $('w2EmployerFold').open = false;
         refresh(true);
-        say('Employer details saved' + (window.cloudSync && window.cloudSync.status !== 'off' ? ' and synced to your other devices.' : '.'), 'success');
+        say('Business & tax settings saved' + (window.cloudSync && window.cloudSync.status !== 'off' ? ' and synced to your other devices.' : '.'), 'success');
     });
     if (window.Shared) window.Shared.onChange(() => { try { renderEmployer(); refresh(); } catch (e) { /* ignore */ } });
     // keep the list current after edits / cloud updates
@@ -565,5 +569,6 @@ function wire() {
 }
 
 document.addEventListener('DOMContentLoaded', () => { register(); wire(); });
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { renderEmployer(); } catch (e) { /* ignore */ } }, 500));
 window.W2 = { employer, employerReady, renderEmployer, maskSsn, fullSsn, erLines, buildW2, w2sFor, refresh, worksheet, taxYear, deadline };
 })();

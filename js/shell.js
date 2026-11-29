@@ -34,6 +34,10 @@ function showPage(p) {
     if (p === 'stubs' && window.PayStubs) window.PayStubs.refreshPage(true);
     if (p === 'taxes' && window.Taxes) setTimeout(() => window.Taxes.renderAll(), 0);
     if (p === 'home' && window.Home) setTimeout(() => window.Home.render(), 0);
+    if (p === 'settings') setTimeout(() => {
+        try { window.W2 && window.W2.renderEmployer(); } catch (e) { /* ignore */ }
+        if (/^#\/settings\/business/.test(location.hash)) { const c = $('w2EmployerFold'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } }
+    }, 60);
     if (p === 'reports' && typeof ytdChart !== 'undefined' && ytdChart) setTimeout(() => ytdChart.resize(), 30);
 }
 window.addEventListener('hashchange', () => showPage(pageFromHash()));
