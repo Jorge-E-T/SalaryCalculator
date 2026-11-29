@@ -49,16 +49,19 @@ function renderResults(d, saved) {
             <div class="kpi net"><span>Net pay</span><b>${fmt(d.netPay)}</b></div>
         </div>
         <table class="lines">
-            ${row('Hours (regular / overtime)', `${(+d.regularHours || 0).toFixed(2)} / ${(+d.overtimeHours || 0).toFixed(2)}`)}
-            ${row('Regular pay', fmt(d.regularPay))}
+            ${row('Hours worked', '', 'sep')}
+            ${row('Regular hours', (d.isVacationPay ? 0 : (+d.regularHours || 0)).toFixed(2))}
+            ${row('Overtime hours', (+d.overtimeHours || 0).toFixed(2))}
+            ${row('Vacation hours', (d.isVacationPay ? (+d.regularHours || 0) : 0).toFixed(2))}
+            ${row('Earnings', '', 'sep')}
+            ${row(d.isVacationPay ? 'Vacation pay' : 'Regular pay', fmt(d.regularPay))}
             ${row('Overtime pay', fmt(d.overtimePay))}
-            ${+d.bonus ? row('Bonus', fmt(d.bonus)) : ''}
+            ${row('Bonus', fmt(d.bonus))}
             ${row('Taxes &amp; deductions', '', 'sep')}
             ${row('Social Security', fmt(d.socialSecurityTax))}
             ${row('Medicare', fmt(d.medicareTax))}
             ${row(`15-T federal tax${d.deductionWasManual ? ' <em>(typed in)</em>' : ''}`, fmt(d.deduction))}
             ${+d.bonusTax ? row('Bonus tax (22%)', fmt(d.bonusTax)) : ''}
-            ${d.isVacationPay ? row('Vacation pay', 'Yes', 'sub') : ''}
         </table>
         <div class="btn-row res-actions">
             <button type="button" class="btn btn-primary" id="resOpenStub"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h4"/></svg>View pay stub</button>
@@ -122,6 +125,11 @@ function applyRole() {
     } else {
         chip.hidden = true;
         $('whoami').textContent = '';
+    }
+    // Viewers may look at, print and save pay stubs and reports (not email or change anything)
+    if (u && u.role === 'viewer') {
+        document.querySelectorAll('#page-stubs input, #page-stubs select, #page-stubs button, #payStubModal button, #accountingPdfButton, #page-reports select, #page-reports input')
+            .forEach(el => { if (!el.closest('.admin-only')) el.disabled = false; });
     }
     renderInstallCard();
 }

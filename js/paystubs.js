@@ -54,6 +54,16 @@ function maskSsn(ssn) {
 /* ---------------------------------------------------------------------
    Building a stub from a pay record (+ year-to-date)
    --------------------------------------------------------------------- */
+// Hours and pay split into regular / overtime / vacation (a vacation-pay week's regular hours are vacation hours)
+function parts(r) {
+    const vac = !!r.isVacationPay;
+    const rh = n(r.regularHours), rp = n(r.regularPay);
+    return { regH: vac ? 0 : rh, vacH: vac ? rh : 0, otH: n(r.overtimeHours), regP: vac ? 0 : rp, vacP: vac ? rp : 0, otP: n(r.overtimePay), bonus: n(r.bonus) };
+}
+const PART_FIELDS = ['regH', 'vacH', 'otH', 'regP', 'vacP', 'otP'];
+function addParts(t, r) { const p = parts(r); PART_FIELDS.forEach(f => { t[f] = (t[f] || 0) + p[f]; }); return t; }
+const hoursLine = t => `${hrs(t.regH)} regular · ${hrs(t.otH)} overtime · ${hrs(t.vacH)} vacation`;
+
 const YTD_FIELDS = ['regularHours', 'overtimeHours', 'regularPay', 'overtimePay', 'bonus', 'grossPay',
     'socialSecurityTax', 'medicareTax', 'deduction', 'bonusTax', 'totalDeductions', 'netPay'];
 
@@ -69,8 +79,9 @@ function yearToDate(rec, all) {
     const t = {};
     YTD_FIELDS.forEach(f => { t[f] = 0; });
     all.filter(r => r && r.name === rec.name && String(r.weekStartDate || '').slice(0, 4) === year && !sameRecord(r, rec) && sortKey(r) <= key)
-        .forEach(r => YTD_FIELDS.forEach(f => { t[f] += n(r[f]); }));
+        .forEach(r => { YTD_FIELDS.forEach(f => { t[f] += n(r[f]); }); addParts(t, r); });
     YTD_FIELDS.forEach(f => { t[f] += n(rec[f]); });
+    addParts(t, rec);
     return t;
 }
 
@@ -81,9 +92,13 @@ function buildModel(rec, all) {
     const uniq = [...new Set(rates.map(r => r.toFixed(2)))];
     const regRate = uniq.length === 1 ? fmt(uniq[0]) : uniq.length ? 'Varies' : '';
     const otRate = n(rec.overtimeHours) > 0 ? fmt(n(rec.overtimePay) / n(rec.overtimeHours)) : '';
-    const earnings = [{ label: rec.isVacationPay ? 'Regular (vacation pay)' : 'Regular', rate: regRate, hours: hrs(rec.regularHours), cur: n(rec.regularPay), ytd: y.regularPay }];
-    if (n(rec.overtimeHours) > 0 || y.overtimePay > 0) earnings.push({ label: 'Overtime', rate: otRate, hours: hrs(rec.overtimeHours), cur: n(rec.overtimePay), ytd: y.overtimePay });
-    if (n(rec.bonus) > 0 || y.bonus > 0) earnings.push({ label: 'Bonus', rate: '', hours: '', cur: n(rec.bonus), ytd: y.bonus });
+    const p = parts(rec);
+    const earnings = [
+        { label: 'Regular', rate: p.regH ? regRate : '', hours: hrs(p.regH), cur: p.regP, ytd: y.regP },
+        { label: 'Overtime', rate: otRate, hours: hrs(p.otH), cur: p.otP, ytd: y.otP },
+        { label: 'Vacation', rate: p.vacH ? regRate : '', hours: hrs(p.vacH), cur: p.vacP, ytd: y.vacP },
+        { label: 'Bonus', rate: '', hours: '', cur: p.bonus, ytd: y.bonus }
+    ];
     const deductions = [
         { label: 'Social Security (6.2%)', cur: n(rec.socialSecurityTax), ytd: y.socialSecurityTax },
         { label: 'Medicare (1.45%)', cur: n(rec.medicareTax), ytd: y.medicareTax },
@@ -105,6 +120,8 @@ function buildModel(rec, all) {
         period: period(rec.weekStartDate),
         issued: nice(issued),
         totalHours: hrs(n(rec.regularHours) + n(rec.overtimeHours)),
+        hoursLine: hoursLine(p), ytdHoursLine: hoursLine(y),
+        ytdHours: hrs(y.regH + y.otH + y.vacH),
         extras,
         earnings, deductions,
         gross: n(rec.grossPay), ytdGross: y.grossPay,
@@ -121,6 +138,46 @@ async function allRecords() {
 async function modelsFor(recs) {
     const all = await allRecords();
     return recs.map(r => buildModel(r, all));
+}
+
+/* ---------------------------------------------------------------------
+   One statement per employee: everything paid in a date range or a year
+   --------------------------------------------------------------------- */
+function buildSummary(name, recs, label) {
+    const emp = (typeof findEmployee === 'function' && findEmployee(name)) || {};
+    const weeks = recs.slice().sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const t = {};
+    YTD_FIELDS.forEach(f => { t[f] = 0; });
+    weeks.forEach(r => { YTD_FIELDS.forEach(f => { t[f] += n(r[f]); }); addParts(t, r); });
+    const first = weeks.length ? weeks[0].weekStartDate : '';
+    const last = weeks.length ? weeks[weeks.length - 1].weekStartDate : '';
+    const earnings = [
+        { label: 'Regular', hours: hrs(t.regH), amt: t.regP },
+        { label: 'Overtime', hours: hrs(t.otH), amt: t.otP },
+        { label: 'Vacation', hours: hrs(t.vacH), amt: t.vacP },
+        { label: 'Bonus', hours: '', amt: t.bonus }
+    ];
+    const deductions = [
+        { label: 'Social Security (6.2%)', amt: t.socialSecurityTax },
+        { label: 'Medicare (1.45%)', amt: t.medicareTax },
+        { label: 'Federal income tax (15-T)', amt: t.deduction }
+    ];
+    if (t.bonusTax > 0) deductions.push({ label: 'Federal tax on bonus (22%)', amt: t.bonusTax });
+    const status = emp.maritalStatus || (weeks[weeks.length - 1] || {}).maritalStatus || '';
+    const deps = emp.dependents ?? (weeks[weeks.length - 1] || {}).dependents ?? 0;
+    const vac = weeks.filter(r => r.isVacationPay).length;
+    return {
+        kind: 'summary', name,
+        email: String(emp.email || '').trim(), address: emp.address || '', ssn: maskSsn(emp.ssn),
+        filing: status ? `${status}, ${deps} dependent${Number(deps) === 1 ? '' : 's'}` : '',
+        label, period: label,
+        covered: first ? `${nice(first)} - ${nice(addDays(last, 6))}` : '',
+        count: weeks.length, vacationWeeks: vac, weeks, t, earnings, deductions,
+        gross: t.grossPay, totalDed: t.totalDeductions, net: t.netPay,
+        totalHours: hrs(t.regularHours + t.overtimeHours),
+        hoursLine: hoursLine(t),
+        fileName: `PayStatement-${fileSafe(name)}-${fileSafe(label)}.pdf`
+    };
 }
 
 /* ---------------------------------------------------------------------
@@ -141,8 +198,8 @@ function stubHTML(m) {
         <dl class="stub-info">
             ${info('Employee', m.name)}${info('Pay period', m.period)}
             ${info('Address', m.address)}${info('Issued', m.issued)}
-            ${info('SSN', m.ssn)}${info('Hours', m.totalHours)}
-            ${info('Filing', m.filing)}${info('Includes', m.extras)}
+            ${info('SSN', m.ssn)}${info('Hours', `${m.totalHours} (${m.hoursLine})`)}
+            ${info('Filing', m.filing)}${info('YTD hours', `${m.ytdHours} (${m.ytdHoursLine})`)}
         </dl>
         <table>
             <thead><tr><th>Earnings</th><th class="n">Rate</th><th class="n">Hours</th><th class="n">This period</th><th class="n">Year to date</th></tr></thead>
@@ -164,10 +221,56 @@ function stubHTML(m) {
     </article>`;
 }
 
+function summaryHTML(m) {
+    const er = m.earnings.map(e => `<tr><td>${h(e.label)}</td><td class="n">${h(e.hours)}</td><td class="n">${fmt(e.amt)}</td></tr>`).join('');
+    const dr = m.deductions.map(d => `<tr><td>${h(d.label)}</td><td class="n">${fmt(d.amt)}</td></tr>`).join('');
+    const wk = m.weeks.map(r => { const p = parts(r); return `<tr><td>${h(period(r.weekStartDate))}</td><td class="n">${hrs(p.regH)}</td><td class="n">${hrs(p.otH)}</td><td class="n">${hrs(p.vacH)}</td><td class="n">${fmt(p.otP)}</td><td class="n">${fmt(p.bonus)}</td><td class="n">${fmt(r.grossPay)}</td><td class="n">${fmt(r.totalDeductions)}</td><td class="n">${fmt(r.netPay)}</td></tr>`; }).join('');
+    const info = (k, v) => v ? `<div><dt>${k}</dt><dd>${h(v)}</dd></div>` : '';
+    return `
+    <article class="stub stub-summary">
+        <header class="stub-top">
+            <div class="stub-co"><img src="${SCREEN_LOGO()}" data-print-src="${LOGO_URL}" alt="">
+                <div><b>${h(CO.name)}</b><span>${h(CO.phone)} · ${h(CO.email)}</span></div></div>
+            <div class="stub-title"><b>EARNINGS SUMMARY</b><span>Resumen de pagos</span><br>
+                <div class="net"><small>NET PAY · PAGO NETO</small><strong>${fmt(m.net)}</strong></div></div>
+        </header>
+        <dl class="stub-info">
+            ${info('Employee', m.name)}${info('Period', m.label)}
+            ${info('Address', m.address)}${info('Pay weeks', `${m.count} (${m.covered})`)}
+            ${info('SSN', m.ssn)}${info('Hours', `${m.totalHours} (${m.hoursLine})`)}
+            ${info('Filing', m.filing)}${info('Vacation', `${m.vacationWeeks} week${m.vacationWeeks === 1 ? '' : 's'}`)}
+        </dl>
+        <div class="sum-grid">
+            <table>
+                <thead><tr><th>Earnings</th><th class="n">Hours</th><th class="n">Total</th></tr></thead>
+                <tbody>${er}<tr class="tot"><td>Gross pay</td><td class="n">${h(m.totalHours)}</td><td class="n">${fmt(m.gross)}</td></tr></tbody>
+            </table>
+            <table>
+                <thead><tr><th>Taxes &amp; deductions</th><th class="n">Total</th></tr></thead>
+                <tbody>${dr}<tr class="tot"><td>Total deductions</td><td class="n">${fmt(m.totalDed)}</td></tr></tbody>
+            </table>
+        </div>
+        <div class="stub-sum">
+            <div><small>Gross pay</small><b>${fmt(m.gross)}</b></div>
+            <div><small>Deductions</small><b>${fmt(m.totalDed)}</b></div>
+            <div class="netbox"><small>Net pay · Pago neto</small><b>${fmt(m.net)}</b></div>
+        </div>
+        <table class="weeks">
+            <thead><tr><th>Weekly detail</th><th class="n">Reg. hrs</th><th class="n">OT hrs</th><th class="n">Vac. hrs</th><th class="n">OT pay</th><th class="n">Bonus</th><th class="n">Gross</th><th class="n">Deductions</th><th class="n">Net pay</th></tr></thead>
+            <tbody>${wk}<tr class="tot"><td>Total (${m.count} week${m.count === 1 ? '' : 's'})</td><td class="n">${hrs(m.t.regH)}</td><td class="n">${hrs(m.t.otH)}</td><td class="n">${hrs(m.t.vacH)}</td><td class="n">${fmt(m.t.otP)}</td><td class="n">${fmt(m.t.bonus)}</td><td class="n">${fmt(m.gross)}</td><td class="n">${fmt(m.totalDed)}</td><td class="n">${fmt(m.net)}</td></tr></tbody>
+        </table>
+        <footer class="stub-foot">
+            <span><em>${h(CO.thanks)}<br>${h(CO.thanksEs)}</em></span>
+            <span>Questions: ${h(CO.phone)} · ${h(CO.email)}<br>Generated ${h(nice(ymd(new Date())))}</span>
+        </footer>
+    </article>`;
+}
+const docHTML = m => (m.kind === 'summary' ? summaryHTML(m) : stubHTML(m));
+
 function printModels(models) {
     if (!models.length) return;
     const area = $('printArea');
-    area.innerHTML = models.map(stubHTML).join('');
+    area.innerHTML = models.map(docHTML).join('');
     area.querySelectorAll('img[data-print-src]').forEach(i => { i.src = i.dataset.printSrc; });
     document.body.classList.add('printing');
     const imgs = [...area.querySelectorAll('img')];
@@ -212,7 +315,7 @@ function drawStub(doc, m, logo) {
     // employee & period
     y += 20;
     const pairsL = [['EMPLOYEE', m.name], ['ADDRESS', m.address], ['SSN', m.ssn], ['FILING STATUS', m.filing]].filter(p => p[1]);
-    const pairsR = [['PAY PERIOD', m.period], ['ISSUED', m.issued], ['HOURS', m.totalHours], ['INCLUDES', m.extras]].filter(p => p[1]);
+    const pairsR = [['PAY PERIOD', m.period], ['ISSUED', m.issued], ['HOURS', `${m.totalHours} (${m.hoursLine})`], ['YTD HOURS', `${m.ytdHours} (${m.ytdHoursLine})`]].filter(p => p[1]);
     const rowH = 25;
     const drawPairs = (pairs, x, w) => {
         let yy = y;
@@ -278,17 +381,142 @@ function drawStub(doc, m, logo) {
     doc.text(`Generated ${nice(ymd(new Date()))}`, R, y + 12, { align: 'right' });
 }
 
+// Header shared by the statement and the accounting report
+function pdfHeader(doc, logo, title, subtitle, boxLabel, boxValue) {
+    const L = 42, R = 570;
+    const col = c => doc.setTextColor(...c);
+    const y = 40;
+    if (logo) { try { doc.addImage(logo, 'JPEG', L, y, 64, 64); } catch (e) { /* no logo */ } }
+    const tx = logo ? L + 76 : L;
+    doc.setFont('times', 'normal'); doc.setFontSize(21); col(C.ink); doc.text(CO.name, tx, y + 28);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); col(C.muted); doc.text(`${CO.phone}  |  ${CO.email}`, tx, y + 44);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); col(C.night); doc.text(title, R, y + 12, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); col(C.muted); doc.text(subtitle, R, y + 25, { align: 'right' });
+    if (boxLabel) {
+        doc.setFillColor(...C.greenSoft); doc.roundedRect(R - 150, y + 32, 150, 36, 5, 5, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); col(C.green); doc.text(boxLabel, R - 10, y + 43, { align: 'right' });
+        doc.setFontSize(16); doc.text(boxValue, R - 10, y + 61, { align: 'right' });
+    }
+    doc.setDrawColor(...C.night); doc.setLineWidth(2.5); doc.line(L, 120, R, 120);
+    return 140;
+}
+
+// Table that continues on a new page when it runs out of room
+function pdfTable(doc, st, cols, rows, total, { left = 42, width = 528, onNewPage, fontSize = 9.5 } = {}) {
+    const rh = 19, BOTTOM = 742;
+    const col = c => doc.setTextColor(...c);
+    const head = () => {
+        doc.setFillColor(...C.night); doc.rect(left, st.y, width, rh, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(Math.min(7.5, fontSize - 1)); doc.setTextColor(255, 255, 255);
+        let x = left;
+        cols.forEach(c => { const w = width * c.w; doc.text(c.t.toUpperCase(), c.r ? x + w - 7 : x + 7, st.y + 12.5, { align: c.r ? 'right' : 'left' }); x += w; });
+        st.y += rh;
+    };
+    const row = (cells, bold) => {
+        if (st.y + rh > BOTTOM) { doc.addPage(); st.y = onNewPage ? onNewPage() : 50; head(); }
+        if (bold) { doc.setFillColor(...C.band); doc.rect(left, st.y, width, rh, 'F'); }
+        doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(fontSize); col(C.ink);
+        let x = left;
+        cols.forEach((c, i) => { const w = width * c.w; const v = cells[i] ?? ''; if (v !== '') doc.text(String(v), c.r ? x + w - 7 : x + 7, st.y + 13, { align: c.r ? 'right' : 'left' }); x += w; });
+        if (!bold) { doc.setDrawColor(...C.line); doc.setLineWidth(.7); doc.line(left, st.y + rh, left + width, st.y + rh); }
+        st.y += rh;
+    };
+    if (st.y + rh * 3 > BOTTOM) { doc.addPage(); st.y = onNewPage ? onNewPage() : 50; }
+    head();
+    rows.forEach(r => row(r, false));
+    if (total) row(total, true);
+    st.y += 14;
+}
+
+function pdfPairs(doc, st, left, right) {
+    const L = 42, W = 528;
+    const draw = (pairs, x, w) => {
+        let yy = st.y;
+        pairs.filter(p => p[1]).forEach(([k, v]) => {
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(...C.muted); doc.text(k, x, yy);
+            doc.setFontSize(10); doc.setTextColor(...C.ink);
+            const lines = doc.splitTextToSize(String(v), w);
+            doc.text(lines.slice(0, 2), x, yy + 11);
+            yy += 25 + (lines.length > 1 ? 11 : 0);
+        });
+        return yy;
+    };
+    st.y = Math.max(draw(left, L, W * 0.55 - 12), draw(right, L + W * 0.58, W * 0.42)) + 4;
+}
+
+function pdfBoxes(doc, st, boxes) {
+    const L = 42, W = 528, gap = 10, bw = (W - gap * (boxes.length - 1)) / boxes.length, bh = 44;
+    if (st.y + bh > 742) { doc.addPage(); st.y = 50; }
+    boxes.forEach(([k, v, hi], i) => {
+        const x = L + i * (bw + gap);
+        if (hi) { doc.setFillColor(...C.greenSoft); doc.roundedRect(x, st.y, bw, bh, 5, 5, 'F'); }
+        else { doc.setDrawColor(...C.line); doc.setLineWidth(.8); doc.roundedRect(x, st.y, bw, bh, 5, 5, 'S'); }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(...(hi ? C.green : C.muted)); doc.text(k, x + 10, st.y + 14);
+        doc.setFontSize(14); doc.setTextColor(...(hi ? C.green : C.ink)); doc.text(v, x + 10, st.y + 33);
+    });
+    st.y += bh + 20;
+}
+
+function pdfFooter(doc, st, note) {
+    const L = 42, R = 570;
+    if (st.y + 40 > 760) { doc.addPage(); st.y = 50; }
+    doc.setDrawColor(...C.line); doc.setLineWidth(.8); doc.line(L, st.y, R, st.y);
+    st.y += 14;
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(62, 42, 70);
+    (note || [CO.thanks, CO.thanksEs]).forEach((t, i) => doc.text(t, L, st.y + i * 12));
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...C.muted);
+    doc.text(`Questions: ${CO.phone}  |  ${CO.email}`, R, st.y, { align: 'right' });
+    doc.text(`Generated ${nice(ymd(new Date()))}`, R, st.y + 12, { align: 'right' });
+}
+
+function pageNumbers(doc, from, label) {
+    const total = doc.getNumberOfPages();
+    if (total - from < 1) return;
+    for (let p = from; p <= total; p++) {
+        doc.setPage(p);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...C.muted);
+        doc.text(`${label}  |  Page ${p - from + 1} of ${total - from + 1}`, 570, 776, { align: 'right' });
+    }
+}
+
+function drawSummary(doc, m, logo) {
+    const st = { y: pdfHeader(doc, logo, 'EARNINGS SUMMARY', 'Resumen de pagos', 'NET PAY  |  PAGO NETO', fmt(m.net)) };
+    pdfPairs(doc, st,
+        [['EMPLOYEE', m.name], ['ADDRESS', m.address], ['SSN', m.ssn], ['FILING STATUS', m.filing]],
+        [['PERIOD', m.label], ['PAY WEEKS', `${m.count} (${m.covered})`], ['HOURS', `${m.totalHours} (${m.hoursLine})`], ['VACATION', `${m.vacationWeeks} week(s)`]]);
+    pdfTable(doc, st, [{ t: 'Earnings', w: .6 }, { t: 'Hours', w: .2, r: 1 }, { t: 'Total', w: .2, r: 1 }],
+        m.earnings.map(e => [e.label, e.hours, fmt(e.amt)]), ['Gross pay', m.totalHours, fmt(m.gross)]);
+    pdfTable(doc, st, [{ t: 'Taxes & deductions', w: .8 }, { t: 'Total', w: .2, r: 1 }],
+        m.deductions.map(d => [d.label, fmt(d.amt)]), ['Total deductions', fmt(m.totalDed)]);
+    pdfBoxes(doc, st, [['GROSS PAY', fmt(m.gross)], ['DEDUCTIONS', fmt(m.totalDed)], ['NET PAY  |  PAGO NETO', fmt(m.net), true]]);
+    const cont = () => {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...C.ink);
+        doc.text(`${m.name}  -  ${m.label} (continued)`, 42, 50);
+        return 64;
+    };
+    pdfTable(doc, st, [{ t: 'Week', w: .22 }, { t: 'Reg. hrs', w: .08, r: 1 }, { t: 'OT hrs', w: .075, r: 1 }, { t: 'Vac. hrs', w: .08, r: 1 }, { t: 'OT pay', w: .095, r: 1 }, { t: 'Bonus', w: .09, r: 1 }, { t: 'Gross', w: .12, r: 1 }, { t: 'Deduct.', w: .11, r: 1 }, { t: 'Net pay', w: .13, r: 1 }],
+        m.weeks.map(r => { const p = parts(r); return [period(r.weekStartDate), hrs(p.regH), hrs(p.otH), hrs(p.vacH), fmt(p.otP), fmt(p.bonus), fmt(r.grossPay), fmt(r.totalDeductions), fmt(r.netPay)]; }),
+        [`Total (${m.count} weeks)`, hrs(m.t.regH), hrs(m.t.otH), hrs(m.t.vacH), fmt(m.t.otP), fmt(m.t.bonus), fmt(m.gross), fmt(m.totalDed), fmt(m.net)], { onNewPage: cont, fontSize: 8 });
+    pdfFooter(doc, st);
+}
+
 async function buildPdf(models) {
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('The PDF tool did not load. Reload the page and try again.');
     const logo = await logoDataUrl();
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', compress: true });
-    doc.setProperties({ title: models.length === 1 ? `Pay stub - ${models[0].name} - ${models[0].period}` : 'Pay stubs', author: CO.name });
-    models.forEach((m, i) => { if (i) doc.addPage(); drawStub(doc, m, logo); });
+    doc.setProperties({ title: models.length === 1 ? `${models[0].kind === 'summary' ? 'Earnings summary' : 'Pay stub'} - ${models[0].name} - ${models[0].period}` : 'Pay stubs', author: CO.name });
+    models.forEach((m, i) => {
+        if (i) doc.addPage();
+        const start = doc.getNumberOfPages();
+        if (m.kind === 'summary') { drawSummary(doc, m, logo); pageNumbers(doc, start, `${m.name} - ${m.label}`); }
+        else drawStub(doc, m, logo);
+    });
     return doc;
 }
 
 function bundleName(models) {
     if (models.length === 1) return models[0].fileName;
+    if (models[0].kind === 'summary') return `PayStatements-${fileSafe(models[0].label)}.pdf`;
     const weeks = [...new Set(models.map(m => m.start))];
     return weeks.length === 1 ? `PayStubs-week-${weeks[0]}.pdf` : `PayStubs-${ymd(new Date())}.pdf`;
 }
@@ -428,13 +656,34 @@ async function gmailSend({ to, toName, subject, html, pdfBytes, fileName }) {
     return res.json();
 }
 
+const subjectFor = m => m.kind === 'summary' ? `Earnings summary / Resumen de pagos - ${m.label}` : `Pay stub / Talón de pago - ${m.period}`;
 function emailBody(m) {
     const first = String(m.name).split(' ')[0];
+    if (m.kind === 'summary') {
+        return `<div style="font-family:Arial,Helvetica,sans-serif;color:#241D25;max-width:560px;font-size:15px;line-height:1.5">
+<p>Hola ${h(first)},</p>
+<p>Your earnings summary for <b>${h(m.label)}</b> (${m.count} pay week${m.count === 1 ? '' : 's'}) is attached as a PDF.<br>
+<span style="color:#6C6270">Su resumen de pagos de <b>${h(m.label)}</b> está adjunto en PDF.</span></p>
+<table style="border-collapse:collapse;margin:14px 0;min-width:280px">
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Hours · Horas</td><td style="padding:6px 0;text-align:right">${h(m.totalHours)}<br><span style="color:#6C6270;font-size:12px">${h(m.hoursLine)}</span></td></tr>
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Overtime pay · Horas extra</td><td style="padding:6px 0;text-align:right">${fmt(m.kind === 'summary' ? m.t.otP : m.earnings[1].cur)}</td></tr>
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Bonus · Bono</td><td style="padding:6px 0;text-align:right">${fmt(m.kind === 'summary' ? m.t.bonus : m.earnings[3].cur)}</td></tr>
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Gross pay · Pago bruto</td><td style="padding:6px 0;text-align:right">${fmt(m.gross)}</td></tr>
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Deductions · Deducciones</td><td style="padding:6px 0;text-align:right">${fmt(m.totalDed)}</td></tr>
+<tr><td style="padding:8px 12px 8px 0;font-weight:bold;border-top:2px solid #241A28">Net pay · Pago neto</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#2E7A4F;border-top:2px solid #241A28">${fmt(m.net)}</td></tr>
+</table>
+<p>${h(CO.thanks)}<br>${h(CO.thanksEs)}</p>
+<p style="color:#6C6270;font-size:13px">${h(CO.name)} · ${h(CO.phone)} · ${h(CO.email)}</p>
+</div>`;
+    }
     return `<div style="font-family:Arial,Helvetica,sans-serif;color:#241D25;max-width:560px;font-size:15px;line-height:1.5">
 <p>Hola ${h(first)},</p>
 <p>Your pay stub for <b>${h(m.period)}</b> is attached as a PDF.<br>
 <span style="color:#6C6270">Su talón de pago de la semana <b>${h(m.period)}</b> está adjunto en PDF.</span></p>
 <table style="border-collapse:collapse;margin:14px 0;min-width:280px">
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Hours · Horas</td><td style="padding:6px 0;text-align:right">${h(m.totalHours)}<br><span style="color:#6C6270;font-size:12px">${h(m.hoursLine)}</span></td></tr>
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Overtime pay · Horas extra</td><td style="padding:6px 0;text-align:right">${fmt(m.kind === 'summary' ? m.t.otP : m.earnings[1].cur)}</td></tr>
+<tr><td style="padding:6px 12px 6px 0;color:#6C6270">Bonus · Bono</td><td style="padding:6px 0;text-align:right">${fmt(m.kind === 'summary' ? m.t.bonus : m.earnings[3].cur)}</td></tr>
 <tr><td style="padding:6px 12px 6px 0;color:#6C6270">Gross pay · Pago bruto</td><td style="padding:6px 0;text-align:right">${fmt(m.gross)}</td></tr>
 <tr><td style="padding:6px 12px 6px 0;color:#6C6270">Deductions · Deducciones</td><td style="padding:6px 0;text-align:right">${fmt(m.totalDed)}</td></tr>
 <tr><td style="padding:8px 12px 8px 0;font-weight:bold;border-top:2px solid #241A28">Net pay · Pago neto</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#2E7A4F;border-top:2px solid #241A28">${fmt(m.net)}</td></tr>
@@ -445,6 +694,7 @@ function emailBody(m) {
 }
 
 async function markEmailed(m, to) {
+    if (m.kind === 'summary') return;
     try {
         const all = await allRecords();
         const rec = all.find(r => sameRecord(r, m.rec));
@@ -477,7 +727,7 @@ async function emailModels(models, { confirmFirst = true } = {}) {
     if (confirmFirst) {
         const list = ok.map(m => `<li>${h(m.name)} → ${h(m.email)}${m.emailedAt ? ` <span class="muted">(already sent ${h(nice(ymd(new Date(m.emailedAt))))})</span>` : ''}</li>`).join('');
         const v = await ask({
-            title: ok.length === 1 ? 'Email this pay stub?' : `Email ${ok.length} pay stubs?`,
+            title: ok.length === 1 ? (ok[0].kind === 'summary' ? 'Email this earnings summary?' : 'Email this pay stub?') : `Email ${ok.length} ${ok[0].kind === 'summary' ? 'earnings summaries' : 'pay stubs'}?`,
             html: `<ul class="steps">${list}</ul>${missing.length ? `<p class="field-hint">No email on file, skipped: ${h(missing.map(m => m.name).join(', '))}</p>` : ''}<p class="field-hint">Sent from your Gmail with the PDF attached. It will appear in your Sent folder.</p>`,
             buttons: [['cancel', 'Cancel'], ['send', ok.length === 1 ? 'Send' : `Send ${ok.length}`]],
             onClick: v2 => { if (v2 === 'send') tokenPromise = requestToken(); }   // opens Google's window inside the tap
@@ -499,7 +749,7 @@ async function emailModels(models, { confirmFirst = true } = {}) {
                 const doc = await buildPdf([m]);
                 await gmailSend({
                     to: m.email, toName: m.name,
-                    subject: `Pay stub / Talón de pago - ${m.period}`,
+                    subject: subjectFor(m),
                     html: emailBody(m),
                     pdfBytes: new Uint8Array(doc.output('arraybuffer')),
                     fileName: m.fileName
@@ -519,7 +769,7 @@ async function emailModels(models, { confirmFirst = true } = {}) {
     if (failed.length) {
         ask({ title: sent ? `Sent ${sent}, ${failed.length} not sent` : 'Not sent', html: `<ul class="steps">${failed.map(f => `<li>${h(f)}</li>`).join('')}</ul>`, buttons: [['ok', 'OK']] });
     } else {
-        say(`✅ ${sent} pay stub${sent === 1 ? '' : 's'} emailed${missing.length ? ` (${missing.length} skipped: no email)` : ''}.`, 'success');
+        say(`✅ ${sent} ${models[0].kind === 'summary' ? 'summar' + (sent === 1 ? 'y' : 'ies') : 'pay stub' + (sent === 1 ? '' : 's')} emailed${missing.length ? ` (${missing.length} skipped: no email)` : ''}.`, 'success');
     }
 }
 
@@ -553,11 +803,16 @@ let lastResult = null;   // the last Calculate result
 
 async function openStub(rec, { unsaved = false } = {}) {
     const [m] = await modelsFor([rec]);
+    openModel(m, { unsaved });
+}
+function openModel(m, { unsaved = false } = {}) {
+    const rec = m.rec || {};
     current = { model: m, unsaved };
-    $('stubTitle').textContent = `Pay stub · ${m.name}`;
-    $('payStub').innerHTML = stubHTML(m);
+    $('stubTitle').textContent = `${m.kind === 'summary' ? 'Earnings summary' : 'Pay stub'} · ${m.name}`;
+    $('payStub').innerHTML = docHTML(m);
     const notes = [];
     if (unsaved) notes.push('<span class="chip warn">Not saved. This stub is only for viewing or printing.</span>');
+    if (m.kind === 'summary') notes.push(`<span class="chip">${m.count} pay week${m.count === 1 ? '' : 's'} · ${h(m.covered)}</span>`);
     if (m.emailedAt) notes.push(`<span class="chip ok">Emailed to ${h(m.emailedTo || m.email)} on ${h(nice(ymd(new Date(m.emailedAt))))}</span>`);
     else if (!m.email && isAdmin()) notes.push('<span class="chip">No email on file. Add one under Employees to email this stub.</span>');
     $('stubNote').innerHTML = notes.join(' ');
@@ -566,7 +821,7 @@ async function openStub(rec, { unsaved = false } = {}) {
     emailBtn.title = m.email ? `Email to ${m.email}` : 'This employee has no email address';
     emailBtn.lastChild.textContent = m.emailedAt ? 'Email again' : 'Email';
     $('shareStubButton').hidden = !canShareFiles();
-    $('deleteStubEntryButton').hidden = !(isAdmin() && rec.id != null && !unsaved);
+    $('deleteStubEntryButton').hidden = !(isAdmin() && m.kind !== 'summary' && rec.id != null && !unsaved);
     $('payStubModal').style.display = 'flex';
     $('payStubModal').querySelector('.modal-body').scrollTop = 0;
 }
@@ -575,7 +830,7 @@ function closeStub() { $('payStubModal').style.display = 'none'; current = null;
 async function currentModel() {
     if (!current) return null;
     // re-read: the entry may have been saved (or emailed) since the window opened
-    if (current.model.rec) {
+    if (current.model.kind !== 'summary' && current.model.rec) {
         const all = await allRecords();
         const fresh = all.find(r => sameRecord(r, current.model.rec));
         if (fresh) current.model = buildModel(fresh, all);
@@ -589,7 +844,7 @@ window.downloadPayStubPdf = async () => { const m = await currentModel(); if (m)
 window.emailPayStub = () => {
     if (!current) return;
     // no "await" before the email step: Google's window must open from this tap
-    emailModels([current.model]).then(() => { if (current) openStub(current.model.rec, { unsaved: current.unsaved }); });
+    emailModels([current.model]).then(() => { if (current && current.model.kind !== 'summary') openStub(current.model.rec, { unsaved: current.unsaved }); });
 };
 window.generatePayStub = function () {
     if (lastResult) openStub(lastResult.data, { unsaved: !lastResult.saved });
@@ -619,7 +874,7 @@ window.displayWeeklyInfo = async function () {
     refreshStubsPage();
     if (!name) {
         strip.innerHTML = '';
-        body.innerHTML = '<tr><td colspan="7" class="empty">Pick an employee to see their pay history.</td></tr>';
+        body.innerHTML = '<tr><td colspan="9" class="empty">Pick an employee to see their pay history.</td></tr>';
         if (typeof displayEmployeeImages === 'function') displayEmployeeImages(null);
         return;
     }
@@ -634,18 +889,18 @@ window.displayWeeklyInfo = async function () {
             <span>🏠 <b>${h(emp?.address || '—')}</b></span>
             ${emp && !isActive(emp) ? '<span class="inactive-badge">Inactive</span>' : ''}`;
         if (!records.length) {
-            body.innerHTML = '<tr><td colspan="7" class="empty">No pay saved for this employee yet.</td></tr>';
+            body.innerHTML = '<tr><td colspan="9" class="empty">No pay saved for this employee yet.</td></tr>';
         } else {
             body.innerHTML = records.map(r => `
                 <tr class="clickable" data-id="${h(r.id)}" title="Open the pay stub">
                     <td>${h(nice(r.weekStartDate))}${r.stubEmailedAt ? ' <span class="sent" title="Pay stub emailed">✓</span>' : ''}</td>
-                    <td class="num">${hrs(r.regularHours)}</td>
-                    <td class="num">${hrs(r.overtimeHours)}</td>
+                    ${(p => `<td class="num">${hrs(p.regH)}</td><td class="num">${hrs(p.otH)}</td><td class="num">${hrs(p.vacH)}</td><td class="num">${fmt(p.otP)}</td><td class="num">${fmt(p.bonus)}</td>`)(parts(r))}
                     <td class="num">${fmt(r.grossPay)}</td>
                     <td class="num">${fmt(r.totalDeductions)}</td>
                     <td class="num net-cell">${fmt(r.netPay)}</td>
-                    <td>${h(supplementalLabel(r))}</td>
                 </tr>`).join('');
+            const T = records.reduce((t, r) => { addParts(t, r); t.g += n(r.grossPay); t.d += n(r.totalDeductions); t.nt += n(r.netPay); return t; }, { g: 0, d: 0, nt: 0 });
+            body.insertAdjacentHTML('beforeend', `<tr class="total-row"><td>Total (${records.length} week${records.length === 1 ? '' : 's'})</td><td class="num">${hrs(T.regH)}</td><td class="num">${hrs(T.otH)}</td><td class="num">${hrs(T.vacH)}</td><td class="num">${fmt(T.otP)}</td><td class="num">${fmt(T.bonus || 0)}</td><td class="num">${fmt(T.g)}</td><td class="num">${fmt(T.d)}</td><td class="num net-cell">${fmt(T.nt)}</td></tr>`);
             body.querySelectorAll('tr[data-id]').forEach(row => {
                 row.addEventListener('click', () => {
                     const rec = records.find(r => String(r.id) === row.dataset.id);
@@ -656,20 +911,52 @@ window.displayWeeklyInfo = async function () {
         displayEmployeeImages(name);
     } catch (e) {
         console.error(e);
-        body.innerHTML = '<tr><td colspan="7" class="empty">Could not load the pay history.</td></tr>';
+        body.innerHTML = '<tr><td colspan="9" class="empty">Could not load the pay history.</td></tr>';
     }
 };
 
 /* ---------------------------------------------------------------------
    "Pay stubs" page
+   Period: one week · date range · year · all
+   Show:   each pay stub · one statement per employee (range / year / all)
    --------------------------------------------------------------------- */
 let scope = 'week';
-let shown = [];          // records on screen
+let mode = 'each';
+let shown = [];          // records (each) or statements (summary) on screen
 const picked = new Set();
 
 function pageVisible() {
     const p = $('page-stubs');
     return !!(p && p.classList.contains('on'));
+}
+const keyOf = x => (mode === 'summary' ? 'n:' + x.name : String(x.id));
+
+function inScope(r) {
+    const w = r.weekStartDate;
+    if (scope === 'week') return w === $('stubWeek').value;
+    if (scope === 'range') {
+        const f = $('stubFrom').value, t = $('stubTo').value;
+        return (!f || w >= mondayOf(f)) && (!t || w <= t);
+    }
+    if (scope === 'year') return String(w).slice(0, 4) === $('stubYear').value;
+    return true;
+}
+function scopeLabel() {
+    if (scope === 'week') return period($('stubWeek').value);
+    if (scope === 'range') {
+        const f = $('stubFrom').value, t = $('stubTo').value;
+        return f && t ? `${nice(f)} - ${nice(t)}` : f ? `From ${nice(f)}` : t ? `Through ${nice(t)}` : 'All dates';
+    }
+    if (scope === 'year') return `Year ${$('stubYear').value}`;
+    return 'All pay';
+}
+
+function setHead() {
+    const cols = mode === 'summary'
+        ? ['', 'Employee', 'Pay weeks', 'Reg. hrs', 'OT hrs', 'Vac. hrs', 'OT pay', 'Bonus', 'Gross', 'Deductions', 'Net pay', 'Email', '']
+        : ['', 'Employee', 'Week of', 'Reg. hrs', 'OT hrs', 'Vac. hrs', 'OT pay', 'Bonus', 'Gross', 'Deductions', 'Net pay', 'Emailed', ''];
+    const num = [3, 4, 5, 6, 7, 8, 9, 10];
+    $('stubsHead').innerHTML = '<tr>' + cols.map((c, i) => `<th class="${i === 0 ? 'w-check' : num.includes(i) ? 'num' : ''}">${c}</th>`).join('') + '</tr>';
 }
 
 async function refreshStubsPage(force) {
@@ -679,45 +966,79 @@ async function refreshStubsPage(force) {
     const me = role() === 'employee' ? currentUser.username : null;
     const recs = all.filter(r => r && r.name && r.weekStartDate && (!me || r.name === me));
 
-    // employee filter options
+    // employee filter
     const empSel = $('stubEmployee');
     const names = [...new Set(recs.map(r => r.name))].sort((a, b) => a.localeCompare(b));
     const prev = empSel.value;
     empSel.innerHTML = (me ? '' : '<option value="">All employees</option>') + names.map(nm => `<option value="${h(nm)}">${h(nm)}</option>`).join('');
     if ([...empSel.options].some(o => o.value === prev)) empSel.value = prev;
 
-    // default week: the latest week that has pay saved
-    const weekIn = $('stubWeek');
-    if (!weekIn.value) {
-        const latest = recs.map(r => r.weekStartDate).sort().pop();
-        weekIn.value = latest || mondayOf(ymd(new Date()));
-    }
+    // defaults: latest week with pay, this year, Jan 1 → today
+    const latest = recs.map(r => r.weekStartDate).sort().pop();
+    if (!$('stubWeek').value) $('stubWeek').value = latest || mondayOf(ymd(new Date()));
+    const years = [...new Set([...recs.map(r => String(r.weekStartDate).slice(0, 4)), String(new Date().getFullYear())])].sort().reverse();
+    const yearSel = $('stubYear');
+    const prevYear = yearSel.value || (latest ? latest.slice(0, 4) : years[0]);
+    yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+    yearSel.value = years.includes(prevYear) ? prevYear : years[0];
+    if (!$('stubFrom').value && !$('stubTo').value) { $('stubFrom').value = `${new Date().getFullYear()}-01-01`; $('stubTo').value = ymd(new Date()); }
+
     $('stubWeekWrap').hidden = scope !== 'week';
+    $('stubRangeWrap').hidden = scope !== 'range';
+    yearSel.hidden = scope !== 'year';
+    $('stubModeRow').hidden = scope === 'week';
+    if (scope === 'week') mode = 'each';
+    $('stubMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    setHead();
 
     const who = empSel.value;
-    shown = recs.filter(r => (!who || r.name === who) && (scope !== 'week' || r.weekStartDate === weekIn.value))
-        .sort((a, b) => scope === 'week' ? a.name.localeCompare(b.name) : sortKey(b).localeCompare(sortKey(a)));
-    [...picked].forEach(id => { if (!shown.some(r => String(r.id) === id)) picked.delete(id); });
+    const list = recs.filter(r => (!who || r.name === who) && inScope(r));
+    if (mode === 'summary') {
+        const label = scopeLabel();
+        const by = new Map();
+        list.forEach(r => { if (!by.has(r.name)) by.set(r.name, []); by.get(r.name).push(r); });
+        shown = [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([nm, rs]) => buildSummary(nm, rs, label));
+    } else {
+        shown = list.sort((a, b) => scope === 'week' ? a.name.localeCompare(b.name) : sortKey(b).localeCompare(sortKey(a)));
+    }
+    [...picked].forEach(k => { if (!shown.some(x => keyOf(x) === k)) picked.delete(k); });
 
     const body = $('stubsBody');
+    $('stubPeriodNote').textContent = shown.length
+        ? (mode === 'summary'
+            ? `${scopeLabel()}: ${shown.length} employee${shown.length === 1 ? '' : 's'}, one statement each with every pay week in the period.`
+            : `${scopeLabel()}: ${shown.length} pay stub${shown.length === 1 ? '' : 's'}.`)
+        : '';
     if (!shown.length) {
-        body.innerHTML = `<tr><td colspan="9" class="empty">${scope === 'week' ? `No pay saved for the week of ${h(nice(weekIn.value))}.` : 'No pay saved yet.'}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="13" class="empty">No pay saved for ${h(scope === 'week' ? `the week of ${nice($('stubWeek').value)}` : scopeLabel().replace(/^Year /, ''))}.</td></tr>`;
+    } else if (mode === 'summary') {
+        body.innerHTML = shown.map(m => `<tr class="clickable" data-key="${h(keyOf(m))}">
+                <td class="w-check"><input type="checkbox" data-pick="${h(keyOf(m))}" ${picked.has(keyOf(m)) ? 'checked' : ''} aria-label="Select ${h(m.name)}"></td>
+                <td><b>${h(m.name)}</b></td>
+                <td>${m.count} <span class="muted">· ${h(m.covered)}</span></td>
+                <td class="num">${hrs(m.t.regH)}</td><td class="num">${hrs(m.t.otH)}</td><td class="num">${hrs(m.t.vacH)}</td><td class="num">${fmt(m.t.otP)}</td><td class="num">${fmt(m.t.bonus)}</td>
+                <td class="num">${fmt(m.gross)}</td>
+                <td class="num">${fmt(m.totalDed)}</td>
+                <td class="num net-cell">${fmt(m.net)}</td>
+                <td>${m.email ? `<span class="noemail">${h(m.email)}</span>` : '<span class="noemail">No email</span>'}</td>
+                <td class="num"><button type="button" class="btn btn-sm">View</button></td>
+            </tr>`).join('');
     } else {
         body.innerHTML = shown.map(r => {
             const emp = findEmployee(r.name) || {};
             const sent = r.stubEmailedAt
                 ? `<span class="sent" title="${h(r.stubEmailedTo || '')}"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>${h(niceShort(ymd(new Date(r.stubEmailedAt))))}</span>`
                 : (emp.email ? '<span class="noemail">Not yet</span>' : '<span class="noemail">No email</span>');
-            return `<tr class="clickable" data-id="${h(r.id)}">
-                <td class="w-check"><input type="checkbox" data-pick="${h(r.id)}" ${picked.has(String(r.id)) ? 'checked' : ''} aria-label="Select ${h(r.name)}"></td>
+            return `<tr class="clickable" data-key="${h(keyOf(r))}">
+                <td class="w-check"><input type="checkbox" data-pick="${h(keyOf(r))}" ${picked.has(keyOf(r)) ? 'checked' : ''} aria-label="Select ${h(r.name)}"></td>
                 <td><b>${h(r.name)}</b></td>
                 <td>${h(nice(r.weekStartDate))}</td>
-                <td class="num">${hrs(n(r.regularHours) + n(r.overtimeHours))}</td>
+                ${(p => `<td class="num">${hrs(p.regH)}</td><td class="num">${hrs(p.otH)}</td><td class="num">${hrs(p.vacH)}</td><td class="num">${fmt(p.otP)}</td><td class="num">${fmt(p.bonus)}</td>`)(parts(r))}
                 <td class="num">${fmt(r.grossPay)}</td>
                 <td class="num">${fmt(r.totalDeductions)}</td>
                 <td class="num net-cell">${fmt(r.netPay)}</td>
                 <td>${sent}</td>
-                <td class="num"><button type="button" class="btn btn-sm" data-open="${h(r.id)}">View</button></td>
+                <td class="num"><button type="button" class="btn btn-sm">View</button></td>
             </tr>`;
         }).join('');
     }
@@ -732,21 +1053,27 @@ function updateBulk() {
     ['stubPrintSel', 'stubPdfSel', 'stubEmailSel'].forEach(id => { $(id).disabled = !count; });
 }
 
-function pickedRecords() { return shown.filter(r => picked.has(String(r.id))); }
+const pickedItems = () => shown.filter(x => picked.has(keyOf(x)));
+// statements are ready at once; single stubs need the year-to-date from all records
+async function pickedModels() {
+    if (mode === 'summary') return pickedItems();
+    return modelsFor(pickedItems());
+}
 
 function wireStubsPage() {
     const body = $('stubsBody');
     body.addEventListener('click', e => {
         const cb = e.target.closest('input[data-pick]');
         if (cb) { if (cb.checked) picked.add(cb.dataset.pick); else picked.delete(cb.dataset.pick); updateBulk(); return; }
-        const row = e.target.closest('tr[data-id]');
+        const row = e.target.closest('tr[data-key]');
         if (!row) return;
-        const rec = shown.find(r => String(r.id) === row.dataset.id);
-        if (rec) openStub(rec);
+        const item = shown.find(x => keyOf(x) === row.dataset.key);
+        if (!item) return;
+        if (mode === 'summary') openModel(item); else openStub(item);
     });
     $('stubAll').addEventListener('change', e => {
         picked.clear();
-        if (e.target.checked) shown.forEach(r => picked.add(String(r.id)));
+        if (e.target.checked) shown.forEach(x => picked.add(keyOf(x)));
         refreshStubsPage(true);
     });
     $('stubScope').addEventListener('click', e => {
@@ -757,22 +1084,30 @@ function wireStubsPage() {
         picked.clear();
         refreshStubsPage(true);
     });
+    $('stubMode').addEventListener('click', e => {
+        const b = e.target.closest('button[data-mode]');
+        if (!b) return;
+        mode = b.dataset.mode;
+        picked.clear();
+        refreshStubsPage(true);
+    });
     const shift = k => { const w = $('stubWeek'); w.value = addDays(mondayOf(w.value || ymd(new Date())), 7 * k); picked.clear(); refreshStubsPage(true); };
     $('stubPrevWeek').addEventListener('click', () => shift(-1));
     $('stubNextWeek').addEventListener('click', () => shift(1));
     $('stubWeek').addEventListener('change', e => { if (e.target.value) e.target.value = mondayOf(e.target.value); picked.clear(); refreshStubsPage(true); });
-    $('stubEmployee').addEventListener('change', () => { picked.clear(); refreshStubsPage(true); });
-    $('stubPrintSel').addEventListener('click', async () => printModels(await modelsFor(pickedRecords())));
-    $('stubPdfSel').addEventListener('click', async () => downloadModels(await modelsFor(pickedRecords())));
+    ['stubFrom', 'stubTo', 'stubYear', 'stubEmployee'].forEach(id => $(id).addEventListener('change', () => { picked.clear(); refreshStubsPage(true); }));
+    $('stubPrintSel').addEventListener('click', async () => printModels(await pickedModels()));
+    $('stubPdfSel').addEventListener('click', async () => downloadModels(await pickedModels()));
     $('stubEmailSel').addEventListener('click', () => {
-        // models are built without waiting on anything slow, so Google's window can open from this tap
-        allRecords().then(all => emailModels(pickedRecords().map(r => buildModel(r, all))));
+        // build quickly, so Google's window can still open from this tap
+        if (mode === 'summary') emailModels(pickedItems());
+        else allRecords().then(all => emailModels(pickedItems().map(r => buildModel(r, all))));
     });
 
     // pay stub window buttons that script.js doesn't know about
     $('shareStubButton').addEventListener('click', async () => { const m = await currentModel(); if (m) shareModels([m]); });
     $('deleteStubEntryButton').addEventListener('click', async () => {
-        if (!current || current.model.rec.id == null) return;
+        if (!current || !current.model.rec || current.model.rec.id == null) return;
         const m = current.model;
         const v = await ask({ title: 'Delete this pay entry?', html: `${h(m.name)}, ${h(m.period)}, net ${fmt(m.net)}.<br>This removes it from every device and from reports.`, buttons: [['cancel', 'Cancel'], ['delete', 'Delete']] });
         if (v !== 'delete') return;
@@ -849,5 +1184,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-window.PayStubs = { openStub, closeStub, refreshPage: refreshStubsPage, printModels, downloadModels, emailModels, modelsFor, buildModel, stubHTML, buildPdf, renderGmailCard, ask, _gmail: G };
+window.PayStubs = { parts, openStub, openModel, buildSummary, logoDataUrl, pdfHeader, pdfTable, pdfPairs, pdfBoxes, pdfFooter, pageNumbers, closeStub, refreshPage: refreshStubsPage, printModels, downloadModels, emailModels, modelsFor, buildModel, stubHTML, buildPdf, renderGmailCard, ask, _gmail: G };
 })();
