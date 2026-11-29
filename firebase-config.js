@@ -19,3 +19,5 @@ window.FIREBASE_CONFIG = {
     messagingSenderId: "621648585833",
     appId: "1:621648585833:web:cefff9814d3855ec7d2ef8"
 };
+
+window.GMAIL_CLIENT_ID = "621648585833-qmpj5b263tsb00asnpe64un24rs397gm.apps.googleusercontent.com";
