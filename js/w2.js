@@ -406,6 +406,47 @@ async function worksheet(models) {
         ['Keep this sheet private: shred it or store it safely after filing.']
     ], null, { fontSize: 9 });
     ps.pdfFooter(doc, st, ['Prepared with La Casa Payroll. Have your accountant review before filing.', 'Copy A is filed electronically through SSA W-2 Online, not printed here.']);
+    // page 2: how to file Copy A
+    doc.addPage();
+    let y = 54;
+    const head = t => { if (y > 700) { doc.addPage(); y = 54; } doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(36, 26, 40); doc.text(t, 42, y); y += 16; };
+    const steps = list => list.forEach((t, i) => {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(36, 29, 37);
+        const lines = doc.splitTextToSize(t, 506);
+        if (y + lines.length * 12 > 750) { doc.addPage(); y = 54; }
+        doc.setFont('helvetica', 'bold'); doc.text(`${i + 1}.`, 46, y);
+        doc.setFont('helvetica', 'normal'); doc.text(lines, 62, y); y += lines.length * 12 + 4;
+    });
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(36, 26, 40);
+    doc.text(`How to file Copy A and Form W-3 for ${year}`, 42, y); y += 16;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(108, 98, 112);
+    doc.text(doc.splitTextToSize(`Deadline: ${nice(deadline(year))}. Copy A goes to the Social Security Administration (SSA) with Form W-3 (the totals). File online (free, recommended) or on official red paper forms.`, 528), 42, y); y += 30;
+    head('Online: SSA W-2 Online. One-time registration (allow 15-20 days for the mailed code)');
+    steps([
+        'Go to www.ssa.gov/bso. In the Employers section choose Sign in / Create account to Electronic Wage Reporting.',
+        'Sign in or create an account with Login.gov or ID.me and verify your identity.',
+        'Accept the terms, then choose "Register as REO with Your Organization/EIN". Enter EIN ' + er.ein + ', business name and type, work email, the mailing address the IRS has for the EIN, and the business phone.',
+        'Wait for the registration code letter (15-20 days). Sign in, choose "Complete Registration" and enter the code.'
+    ]);
+    y += 6; head('Online: each year');
+    steps([
+        'Sign in at www.ssa.gov/bso, choose Report Wages, then Forms W-2/W-3 Online. Start a new report for tax year ' + year + '.',
+        'Employer: EIN, name and address as on page 1. Kind of Payer: 941. Kind of Employer: None apply. Third-party sick pay: no.',
+        'One W-2 per employee: SSN, name exactly as on the Social Security card, address, and boxes 1-6 from the table on page 1. Leave boxes 7-20 blank.',
+        'Check that the W-3 totals the site shows match the "W-3 totals" row on page 1.',
+        'Submit. Save or print the confirmation with the Wage File ID (WFID) and download the PDF copies.',
+        'A few days later, check Submission Status in BSO to make sure it was accepted. Mistakes are fixed with W-2c Online.'
+    ]);
+    y += 6; head('Or on paper (fewer than 10 information returns a year only)');
+    steps([
+        'Do not print Copy A from this app or from irs.gov. It must be the official scannable red-ink form; filing a printed copy can bring a penalty.',
+        'Order a Form W-2 packet for each employee (plus a spare) and one Form W-3 from irs.gov/orderforms or 1-800-829-3676, or buy an official kit at an office-supply store.',
+        'Type or use black ink, no corrections. Copy A: a = SSN, b = EIN, c = employer name/address, e/f = employee name/address, boxes 1-6 from page 1. No dollar signs.',
+        'Form W-3: the W-3 totals row; Kind of Payer 941; Kind of Employer None apply; box c = number of W-2s. Sign and date it.',
+        'Mail all Copy A pages with the W-3, flat and unstapled, to the SSA address in the IRS General Instructions for Forms W-2 and W-3. Keep proof of mailing.'
+    ]);
+    y += 6; head('Help');
+    steps(['SSA employer help: 1-800-772-6270, Monday-Friday 7:00 am-5:30 pm Eastern, employerinfo@ssa.gov.', 'Keep this worksheet and your copies for at least 4 years. It contains full SSNs: store it safely.']);
     doc.save(`W-2-Online-worksheet-${year}-CONFIDENTIAL.pdf`);
 }
 
@@ -434,6 +475,7 @@ async function refresh(force) {
     shown = await w2sFor(year);
     [...picked].forEach(k => { if (!shown.some(m => m.name === k)) picked.delete(k); });
     const dates = shown.flatMap(m => [m.firstPay, m.lastPay]).filter(Boolean).sort();
+    if ($('w2DeadlineText')) $('w2DeadlineText').textContent = nice(deadline(year));
     $('w2Info').innerHTML = shown.length
         ? `Pay dates ${h(nice(dates[0]))} – ${h(nice(dates[dates.length - 1]))} (each week is paid the following Monday). Give employees their W-2 and file with the SSA by <b>${h(nice(deadline(year)))}</b>.`
         : `No wages paid in ${h(year)}.`;
