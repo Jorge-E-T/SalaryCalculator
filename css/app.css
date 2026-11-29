@@ -907,3 +907,10 @@ html.dark .stub, html.dark .w2-doc, html.dark #printArea {
     --paper: #F5F2EE; --card: #FFFEFC; --sunk: #EEE9E2; --ink: #241D25; --muted: #6C6270; --line: #E4DDD3; --line-2: #D2C8BB;
 }
 html.dark .stub a { color: #3E2A46; }
+.tax-bizbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; padding: 14px 18px; }
+.tax-bizbar > svg { width: 22px; height: 22px; color: var(--pumpkin); flex: none; }
+.tax-bizbar .grow { flex: 1; min-width: 220px; display: flex; flex-direction: column; }
+.tax-bizbar .muted { font-size: 13px; }
+.biz-card .form-h { margin-top: 8px; }
+@keyframes flashCard { 0%, 100% { box-shadow: var(--shadow); } 30% { box-shadow: 0 0 0 3px var(--pumpkin); } }
+.card.flash { animation: flashCard 1.6s ease; }
