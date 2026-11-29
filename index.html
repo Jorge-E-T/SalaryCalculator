@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=7">
+    <link rel="stylesheet" href="css/app.css?v=8">
 </head>
 <body>
 <div class="app" id="app">
@@ -378,12 +378,66 @@
                 </div>
                 <div class="card w2-help">
                     <h3>How filing works</h3>
+                    <p class="muted">Every W-2 has copies for different people. This page makes the <b>employee copies</b> (B and C). <b>Copy A</b> goes to the Social Security Administration (SSA), together with a <b>Form W-3</b> that totals all the W-2s. The SSA then shares it with the IRS. Deadline: <b id="w2DeadlineText">January 31</b> (or the next business day).</p>
                     <ol class="steps">
-                        <li>Fill in the employer address above, and check each employee's SSN and address under Employees.</li>
-                        <li>Give each employee Copies B and C by the deadline shown: print them, or email them to employees marked <b>Agreed</b>. Use <b>Ask consent</b> to send the IRS consent notice; mark them agreed when they reply.</li>
-                        <li>File Copy A and the W-3 with the SSA for free at <b>ssa.gov/bso</b> (W-2 Online). Download the <b>SSA worksheet</b> and type in the numbers. It has full SSNs, so keep it private.</li>
+                        <li>Fill in the employer address above, and check each employee's full SSN, name spelling and address under Employees.</li>
+                        <li>Give each employee Copies B and C: print them, or email them to employees marked <b>Agreed</b>.</li>
+                        <li>File Copy A and the W-3 with the SSA, online (best) or on paper. The steps are below.</li>
                     </ol>
-                    <p class="field-hint">Box 1 includes bonuses and vacation pay; Box 2 includes tax withheld on bonuses. Have your accountant review the numbers before filing.</p>
+                </div>
+
+                <details class="card fold w2-guide" id="w2GuideOnline" open>
+                    <summary><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>File Copy A online with SSA W-2 Online (free, recommended)</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <div class="fold-body">
+                        <p class="muted">You don't print or buy Copy A. The SSA's free <b>W-2 Online</b> service builds Copy A and the W-3 from what you type in, and files them electronically. It takes up to 50 W-2s at a time.</p>
+                        <h4>A. One time only: register the business (start now, because the code comes by mail)</h4>
+                        <ol class="steps">
+                            <li>Go to <a href="https://www.ssa.gov/bso" target="_blank" rel="noopener">ssa.gov/bso</a> (Business Services Online). In the <b>Employers</b> section, choose <b>Sign in</b> or <b>Create account</b> to Electronic Wage Reporting (the new 2026 sign-in).</li>
+                            <li>Sign in with <b>Login.gov</b> or <b>ID.me</b>, or create an account with one of them, and verify your identity. An account you already have works.</li>
+                            <li>Accept the Privacy Act Statement and Terms of Service, then choose <b>Register as REO with Your Organization/EIN</b>. REO is the person responsible for the business, which is you.</li>
+                            <li>Have this ready: EIN <b>59-1536632</b>, the business name and type (corporation), a work email, the <b>mailing address the IRS has for the EIN</b>, and the business phone number.</li>
+                            <li>The SSA mails a <b>registration code</b> to that IRS address. It can take <b>15–20 days</b> to arrive.</li>
+                            <li>When the letter arrives, sign in again, find the business with "registration in progress", choose <b>Complete Registration</b> and enter the code. Then use <b>Report Wages</b> to file. You only do this once.</li>
+                        </ol>
+                        <p class="field-hint">Used the old BSO user ID and password before? As of November 7, 2026 that no longer works for W-2 filing. Register again as above. The "Employer Signature PIN" is optional for 2026, so you can skip it.</p>
+                        <h4>B. Each year: file the W-2s</h4>
+                        <ol class="steps">
+                            <li>In this app, choose the tax year, select all employees and click <b>SSA worksheet</b>. Keep the PDF open next to the SSA site. It has every number you need, and the same steps.</li>
+                            <li>Sign in at <a href="https://www.ssa.gov/bso" target="_blank" rel="noopener">ssa.gov/bso</a>, choose <b>Report Wages</b>, then <b>Forms W-2/W-3 Online</b>. Start a new report for the tax year.</li>
+                            <li><b>Employer information (box b and c, and the W-3):</b> EIN, name and address as on the worksheet. <b>Kind of Payer:</b> 941. <b>Kind of Employer:</b> None apply. Leave "third-party sick pay" unchecked.</li>
+                            <li><b>One W-2 per employee:</b> enter the SSN, name as on their Social Security card, address, and <b>boxes 1–6</b> from the worksheet row. Leave boxes 7–20 empty (Florida has no state income tax).</li>
+                            <li>Review the W-3 totals the site shows. They should match the <b>W-3 totals</b> row on the worksheet.</li>
+                            <li>Submit. <b>Save or print the confirmation page</b> with the Wage File ID (WFID), and download the PDF copies the site offers for your records.</li>
+                            <li>A few days later, check <b>Submission Status</b> in BSO to make sure the report was accepted.</li>
+                        </ol>
+                        <p class="field-hint">If a number was wrong after filing, use <b>W-2c Online</b> in the same place to correct it, and give the employee a corrected copy.</p>
+                    </div>
+                </details>
+
+                <details class="card fold w2-guide" id="w2GuidePaper">
+                    <summary><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg><span>Or file Copy A on paper (official red forms)</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <div class="fold-body">
+                        <p class="chip warn">Copy A can't be printed from this app or from irs.gov.</p>
+                        <p class="muted">Copy A is printed in a special red ink that the SSA's scanners read. A copy printed at home, even in color, can't be scanned, and filing it can bring a penalty. Paper is allowed for fewer than 10 information returns a year in total (W-2s plus 1099s and others), but online is faster and gives you a confirmation.</p>
+                        <ol class="steps">
+                            <li><b>Order the forms (free).</b> Order from the IRS at <a href="https://www.irs.gov/orderforms" target="_blank" rel="noopener">irs.gov/orderforms</a> (Employer and Information Returns), or call 1-800-829-3676. Order the <b>Form W-2</b> packet (one per employee, plus a spare) and <b>one Form W-3</b>. Order early, because they arrive by mail and stock runs out in January. Office-supply stores also sell official W-2/W-3 kits.</li>
+                            <li><b>Fill in Copy A</b> for each employee, typed or in black ink, with no corrections or white-out. Use the SSA worksheet: box a = SSN, b = EIN, c = employer name and address, e and f = employee name and address, boxes 1–6 = the worksheet numbers. Leave the other boxes blank. Don't use dollar signs.</li>
+                            <li><b>Fill in Form W-3</b> with the <b>W-3 totals</b> row. Box a: Kind of Payer 941; Kind of Employer None apply. Box c: number of W-2s. Sign and date it.</li>
+                            <li><b>Mail</b> all the Copy A pages with the W-3 on top, flat (not folded or stapled), to the SSA address in the IRS <b>General Instructions for Forms W-2 and W-3</b>. Mail by the deadline and keep proof of mailing.</li>
+                            <li>Keep a copy (Copy D) and the worksheet for at least 4 years.</li>
+                        </ol>
+                    </div>
+                </details>
+
+                <div class="card w2-help">
+                    <h3>Useful links</h3>
+                    <ul class="steps">
+                        <li><a href="https://www.ssa.gov/bso" target="_blank" rel="noopener">Business Services Online</a> (sign in, register, W-2 Online)</li>
+                        <li><a href="https://www.ssa.gov/employer" target="_blank" rel="noopener">SSA employer W-2 filing information</a> (checklists, videos, help)</li>
+                        <li><a href="https://www.irs.gov/orderforms" target="_blank" rel="noopener">Order official IRS forms</a> (paper Copy A and W-3)</li>
+                        <li><a href="https://www.irs.gov/forms-pubs/about-form-w-2" target="_blank" rel="noopener">About Form W-2</a> (IRS instructions)</li>
+                    </ul>
+                    <p class="field-hint">SSA employer help (registration and filing): 1-800-772-6270, Monday–Friday 7:00 am–5:30 pm Eastern, or employerinfo@ssa.gov. Box 1 includes bonuses and vacation pay; Box 2 includes tax withheld on bonuses. Have your accountant review the numbers before filing.</p>
                 </div>
             </section>
 
@@ -506,7 +560,7 @@
 <script src="js/paystubs.js?v=7"></script>
 <script src="js/employees.js?v=3"></script>
 <script src="js/reports.js?v=6"></script>
-<script src="js/w2.js?v=1"></script>
+<script src="js/w2.js?v=2"></script>
 <script src="js/shell.js?v=7"></script>
 </body>
 </html>
