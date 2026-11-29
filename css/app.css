@@ -437,3 +437,33 @@ body.compact .chip { font-size: 9px; padding: 1px 6px; }
 body.compact .contact-strip { font-size: 10px; gap: 2px 8px; margin: 0 0 4px; }
 body.compact .status-line, body.compact .user-list p { font-size: 11px; }
 body.compact #gmailCard, body.compact #installCard { display: none; }
+
+/* ---------------- employees: pay history, then Edit, then Add ---------------- */
+.emp-stack { display: flex; flex-direction: column; gap: 16px; max-width: 1040px; }
+.row3 { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+details.fold { padding: 0; overflow: hidden; }
+details.fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 15px 20px; cursor: pointer; font-weight: 600; font-size: 16px; user-select: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary > svg { width: 20px; height: 20px; color: var(--pumpkin); flex: none; }
+details.fold > summary .chev { margin-left: auto; color: var(--muted); transition: transform .18s; }
+details.fold[open] > summary .chev { transform: rotate(180deg); }
+details.fold > summary:hover { background: #FBF6EF; }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+details.fold > .fold-body, details.fold > .field-hint { padding: 16px 20px 20px; margin: 0; }
+details.fold > .field-hint { padding-top: 12px; }
+#activeManagerSummary::after { content: ''; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .18s; margin-right: 4px; }
+#activeManager[open] #activeManagerSummary::after { transform: rotate(225deg); }
+#activeManager .fold-body > * + * { margin-top: 10px; }
+.active-manager.card { background: var(--card); border: 1px solid var(--line); }
+.form-actions .spacer { flex: 1; }
+.drop-zone.over { background: var(--pumpkin-soft); border-color: var(--pumpkin); }
+#weeklyInfoSection .card-head .btn-row { gap: 6px; }
+@media (max-width: 760px) {
+    .row3 { grid-template-columns: 1fr 1fr; }
+    .row3 > :last-child { grid-column: 1 / -1; }
+    details.fold > summary { padding: 14px 15px; }
+    details.fold > .fold-body, details.fold > .field-hint { padding: 14px 15px 16px; }
+}
+body.compact .row3 { grid-template-columns: 1fr; gap: 4px; }
+body.compact details.fold > summary { padding: 6px 7px; font-size: 12px; }
+body.compact details.fold > .fold-body { padding: 6px 7px; }
