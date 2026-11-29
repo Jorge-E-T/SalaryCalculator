@@ -21,7 +21,7 @@ ol{text-align:left;font-size:14px;line-height:1.5}code{background:#eee;padding:2
 <script>
 var base=location.href.replace(/install\.html.*$/,'').replace(/[?#].*$/,'');
 var app=base+'index.html?v='+Date.now();
-var payload=JSON.stringify({title:'La Casa Salary',url:app,description:'Salary calculator with voice entry',iconUrl:base+'logo.png',themeColor:'#1a73e8'});
+var payload=JSON.stringify({title:'La Casa Salary',url:app,description:'Salary calculator with voice entry',iconUrl:base+'icons/icon-512.png',themeColor:'#1a73e8'});
 var q=qrcode(0,'M');q.addData(payload);q.make();
 document.getElementById('qr').innerHTML=q.createImgTag(6,8);
 document.getElementById('u').textContent=app;

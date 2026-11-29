@@ -104,12 +104,12 @@ function labelFor(col, item) {
    --------------------------------------------------------------------- */
 let state = null;
 function emptyState(account) {
-    return { account, shadow: { employees: {}, payRecords: {}, images: {}, appUsers: {} }, cursor: {}, initialized: false, lastSync: null };
+    return { account, shadow: { employees: {}, payRecords: {}, images: {}, appUsers: {} }, cursor: {}, seen: {}, initialized: false, lastSync: null };
 }
 function loadState(account) {
     try {
         const s = JSON.parse(localStorage.getItem(STATE_KEY));
-        if (s && s.account === account && s.shadow) { COLS.forEach(c => { s.shadow[c] = s.shadow[c] || {}; }); s.cursor = s.cursor || {}; return s; }
+        if (s && s.account === account && s.shadow) { COLS.forEach(c => { s.shadow[c] = s.shadow[c] || {}; }); s.cursor = s.cursor || {}; s.seen = s.seen || {}; return s; }
     } catch (e) { /* start fresh */ }
     return emptyState(account);
 }
@@ -374,8 +374,12 @@ async function processIncoming(col, docs) {
     const local = (await readLocal([col]))[col];
     const changes = [];
     let maxAt = state.cursor[col] || 0;
+    const seen = state.seen[col] = state.seen[col] || {};
     latest.forEach(d => {
         if (d.at > maxAt) maxAt = d.at;
+        // an older version arriving after a newer one is ignored
+        if (d.at && seen[d.id] && d.at < seen[d.id]) return;
+        if (d.at) seen[d.id] = d.at;
         const hC = d.deleted || d.json == null ? null : hashStr(d.json);
         const L = local.get(d.id);
         const hL = L ? L.hash : null;
@@ -808,18 +812,22 @@ function buildUI() {
         pill.hidden = true;
         pill.addEventListener('click', () => {
             if (window.salaryExtras && document.body.classList.contains('compact')) window.salaryExtras.setView('more');
+            else if ($('page-settings')) location.hash = '#/settings';
             const card = $('cloudCard');
             if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
-        document.body.appendChild(pill);
+        const slot = $('cloudPillSlot');
+        (slot || document.body).appendChild(pill);
     }
     if (!$('cloudCard')) {
         const card = document.createElement('div');
         card.id = 'cloudCard';
         card.className = 'card cloud-card single-spaced';
         card.setAttribute('data-view', 'more');
+        const slot = $('cloudCardSlot');
         const footer = document.querySelector('footer');
-        if (footer) footer.parentNode.insertBefore(card, footer.nextSibling);
+        if (slot) slot.appendChild(card);
+        else if (footer) footer.parentNode.insertBefore(card, footer.nextSibling);
         else document.body.appendChild(card);
     }
     setStatus(status);

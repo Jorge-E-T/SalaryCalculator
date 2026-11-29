@@ -1,42 +1,41 @@
-# La Casa De Los Trucos — Salary Calculator
+# La Casa De Los Trucos — Payroll
 
-Weekly pay calculator (hours, overtime, bonus, Social Security, Medicare, 15-T withholding), employee records, accounting and year-to-date totals. Works on a computer, a phone, and the **rabbit r1**, with optional **cloud sync** (Firebase) so every device shows the same, current data.
+Weekly pay calculator (hours, overtime, bonus, Social Security, Medicare, 15-T withholding), pay stubs, employee records, accounting and year-to-date reports. Works on a computer, installs on a phone like an app, and runs on the **rabbit r1**. Cloud sync (Firebase) keeps every device the same.
 
-## Put it on GitHub Pages
-1. Upload every file in this folder to the root of your repository (including `.nojekyll`).
-2. Repository → **Settings → Pages** → Source: *Deploy from a branch*, Branch: `main`, folder `/ (root)` → Save.
-3. After a minute the app is at `https://YOUR-NAME.github.io/REPO-NAME/`.
-4. Open `https://YOUR-NAME.github.io/REPO-NAME/install.html` on a computer and scan the QR code with the r1.
+Setup and update steps: **"Salary Calculator – Cloud Sync Setup Guide"** (Parts 1–11).
 
-> On the free GitHub plan, Pages sites are **public**. Anyone with the link can open the app (but not your data — data stays in each device's browser).
+## Sections
+- **Payroll** — pick an employee, enter the week's hours, Calculate. The pay details and the pay stub appear right away.
+- **Pay stubs** — every saved pay entry has a pay stub with year-to-date totals. Pick a week (or all weeks) and an employee, then **Print**, save a **PDF**, or **Email** one or many at once. The list shows which stubs were already emailed.
+- **Employees** — pay history (tap a week to open its stub), contact details, pictures, add / update / hide employees.
+- **Reports** — accounting totals and year-to-date totals with a chart.
+- **Settings** — cloud sync, email, program logins, backups, Excel export, install the app.
 
-## First use on a new device
-There are no built-in accounts or employees any more. The first time it opens you'll be asked to create the **admin** password (8+ characters), or you can load your encrypted backup.
+## Email pay stubs from Gmail
+Stubs are sent from **your own Gmail** with the PDF attached, through Google's official Gmail API. The program only gets permission to *send* email; it can't read your mailbox. Nothing is uploaded anywhere else. Setup: guide Part 11, then put the Client ID in `firebase-config.js` (`window.GMAIL_CLIENT_ID`). Without it, Print and PDF still work.
 
-## Cloud sync (Firebase)
-The data can be kept in sync across all your devices through a Firebase project of its own (separate from the ordering app). The program stays on GitHub Pages; Firebase holds only the data.
+## Install on a phone
+Open the site in Chrome (Android) or Safari (iPhone) and use **Add to Home Screen**. The app gets the witch logo as its icon and opens full screen. It also opens offline (the data is on the device and syncs when back online).
 
-- Files: `cloud-sync.js`, `cloud-sync.css`, `firebase-config.js` (your project's settings), `firestore.rules` (paste into Firebase → Firestore → Rules).
-- Each device keeps its own copy and keeps working offline; changes upload when it's back online.
-- Sign in once per device with the **cloud** e-mail/password (Cloud Sync card at the bottom, or the button in the login window). The program's own logins work as before.
-- Status pill (top-right): green = up to date, blue = syncing, amber = offline, grey = not signed in, red = problem.
-- Full setup steps: see the "Salary Calculator – Cloud Sync Setup Guide".
-- With `PASTE_` values left in `firebase-config.js`, the program stays local-only, exactly as before.
-
-## Moving your data (export / re-import)
-With cloud sync on you don't need this to move data between devices; keep making a monthly backup anyway.
-- **💾 Backup / ⟳ Restore** — plain backup file for your own computer. **Never upload this to GitHub** — it contains names, SSNs, and pay.
-- **🔒 Encrypted Backup** — asks for a password and downloads `backup.enc.json`, scrambled with AES-256. Restore accepts it too (it asks for the password).
-- **To get your data onto the r1:** make an encrypted backup on the computer, upload `backup.enc.json` to the repository next to `index.html`, then on the r1 tap **🔒 Load encrypted backup from website** and type the password. Delete the file from the repository when you're done if you prefer.
-
-## Using it on the r1
-- Bottom bar: **Pay · Results · People · Reports · More**.
-- **Hold the side button and speak** to fill the selected box (or the name box). Examples: “Ana Lopez”, “November ninth”, “eight hours thirty minutes”, “fifteen fifty” (→ 15.50). Spanish dates work too.
-- **Scroll wheel** scrolls the screen; a **short press** moves to the next box.
-- Layout can be forced under **More → Screen layout** (Automatic / Desktop / Compact).
-- Printing, PDF and emailing pay stubs are meant for the computer and may not work on the r1.
+## Files
+```
+index.html                 layout (pages, menus, windows)
+css/app.css                design
+js/shell.js                pages, menus, results panel, install, offline
+js/paystubs.js             pay stubs: screen, print, PDF, Gmail, Pay stubs page
+script.js                  calculations, employees, reports, backup (unchanged logic)
+extras.js / extras.css     r1 layout, voice input, encrypted backups, first-time setup
+cloud-sync.js / .css       Firebase cloud sync
+firebase-config.js         your Firebase settings + Gmail Client ID (fill in once; keep yours)
+firestore.rules            security rules to paste into Firebase (keep your edited copy)
+manifest.webmanifest, sw.js, icons/   phone app, icons and offline support
+lib/                       jsPDF 2.5.1 (MIT), SheetJS 0.18.5 (Apache-2.0), Chart.js 4.4.1 (MIT), Firebase JS SDK 10.14.1 (Apache-2.0)
+fonts/                     Marcellus and Source Sans 3 (SIL Open Font License)
+```
+`styles.css` from older versions is no longer used and can be deleted.
 
 ## Privacy notes
-- Cloud data is readable only by the e-mails listed in `firestore.rules`. Program-login passwords sync too, so don't reuse your cloud or e-mail password as a program password.
-- Employee SSNs and the old admin password were removed from `script.js`; don't put them back in the code.
-- Emailing a pay stub uploads the PDF to Uploadcare's public file service to create the link.
+- Employee SSNs and passwords are never in the code. Pay stubs show only the last 4 digits of the SSN.
+- Cloud data is readable only by the e-mails listed in `firestore.rules`. Program-login passwords sync too, so don't reuse your cloud or email password as a program password.
+- **Never upload backup `.json` files to GitHub.**
+- The old email method (public Uploadcare links) was removed. Stubs are now attached to the email directly.

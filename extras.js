@@ -15,7 +15,7 @@
 
 const WEBSITE_BACKUP_FILE = 'backup.enc.json';
 const LAYOUT_KEY = 'salaryLayout';            // 'auto' | 'desktop' | 'compact'
-const COMPACT_MAX_WIDTH = 480;
+const COMPACT_MAX_WIDTH = 300;            // the r1 screen is 240 px wide; phones get the normal app
 const isR1 = () => typeof CreationVoiceHandler !== 'undefined' || typeof PluginMessageHandler !== 'undefined';
 
 /* ---------------------------------------------------------------------
@@ -335,7 +335,8 @@ function tagSections() {
     tag('.employee-card', 'people');
     tag('.accounting-section', 'reports');
     tag('.ytd-section', 'reports');
-    tag('footer', 'more');
+    tag('#page-settings .settings-body', 'more');
+    tag('#page-stubs', 'stubs');           // not shown on the r1
 }
 
 function buildNav() {
@@ -648,7 +649,7 @@ function openModalScroller() {
     const xs = document.querySelector('.x-modal .x-modal-content');
     if (xs) return xs;
     const stub = $('payStubModal');
-    if (stub && stub.style.display !== 'none' && getComputedStyle(stub).display !== 'none') return stub.querySelector('.paystub-modal-content');
+    if (stub && stub.style.display !== 'none' && getComputedStyle(stub).display !== 'none') return stub.querySelector('.modal-body') || stub.querySelector('.paystub-modal-content');
     const login = $('loginModal');
     if (login && getComputedStyle(login).display !== 'none') return login;
     return null;
