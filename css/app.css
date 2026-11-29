@@ -605,3 +605,49 @@ body.compact .emp-name, body.compact .emp-fig b { font-size: 10px; }
 .stub table.weeks th, .stub table.weeks td { padding: 5px 6px; }
 @media (max-width: 1080px) { .bd-kpis.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .bd-kpis.five { grid-template-columns: 1fr 1fr; } .bd-kpis.five .bd-kpi:first-child { grid-column: 1 / -1; } }
+
+/* ---------------- W-2 forms ---------------- */
+@media (max-width: 900px) { body.role-admin .tabbar { grid-template-columns: repeat(6, 1fr); } }
+.w2-yearpick { max-width: 220px; }
+.w2-help h3 { margin: 0 0 6px; font-family: 'Marcellus', serif; font-size: 18px; }
+.w2-help .steps li { margin: 6px 0; }
+#w2EmployerFold summary #w2ErStatus { margin-left: 6px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.linkish.ok { color: var(--green); text-decoration: none; }
+#w2Table td { white-space: nowrap; }
+/* the form itself: black on white, like the IRS form */
+.w2-doc { background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; }
+.w2-page { padding: 18px; }
+.w2form { border: 0; margin: 0 0 6px; }
+.w2-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #000; }
+.w2-left { border-right: 1px solid #000; }
+.w2-left .bx { border-bottom: 1px solid #000; }
+.w2-left .bx:last-child { border-bottom: 0; }
+.w2form .bx { padding: 4px 6px 6px; min-height: 42px; display: flex; flex-direction: column; justify-content: space-between; }
+.w2form .bx.tall { min-height: 74px; justify-content: flex-start; gap: 4px; }
+.w2form .lb { font-size: 9.5px; line-height: 1.2; }
+.w2form .lb i { font-style: normal; font-weight: 700; margin-right: 2px; }
+.w2form .bx b { font-size: 14px; font-weight: 700; }
+.w2form .pair { display: grid; grid-template-columns: 1fr 1fr; }
+.w2form .pair .bx { border-bottom: 1px solid #000; }
+.w2form .pair .bx:first-child { border-right: 1px solid #000; }
+.w2form .bx.num b { text-align: right; font-size: 15px; }
+.w2form.copyB .bx.key { outline: 2px solid #000; outline-offset: -3px; }
+.w2-note { font-size: 11px; margin: 8px 8px 4px; }
+.w2-small { font-size: 9.5px; color: #444; margin: 4px 8px 6px; }
+.w2-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 0; }
+.w2-title { font-size: 13px; } .w2-title b { font-size: 17px; margin-right: 6px; }
+.w2-year { font-family: 'Courier New', monospace; font-weight: 700; font-size: 26px; }
+.w2-dept { font-size: 9.5px; text-align: right; line-height: 1.3; }
+.w2-copy { font-size: 11px; font-weight: 700; margin-top: 2px; }
+.w2-cut { border-top: 1px dashed #888; text-align: center; font-size: 9px; color: #888; margin: 14px 0; padding-top: 2px; }
+.w2-instr { border-top: 1px solid var(--line); }
+.w2-instr h4 { margin: 0 0 8px; font-size: 15px; }
+.w2-instr h5 { margin: 10px 0 2px; font-size: 12.5px; }
+.w2-instr p { margin: 0; font-size: 12px; line-height: 1.45; }
+@media (max-width: 640px) { .w2-grid { grid-template-columns: 1fr; } .w2-left { border-right: 0; border-bottom: 1px solid #000; } .w2-foot { flex-wrap: wrap; } }
+@media print {
+    #printArea .w2-doc .w2-page { padding: 0; break-after: page; }
+    #printArea .w2-doc:last-child .w2-page:last-child { break-after: auto; }
+    #printArea .w2-grid { grid-template-columns: 1fr 1fr !important; }
+}
