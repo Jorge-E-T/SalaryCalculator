@@ -19,7 +19,8 @@ const CO = {
     thanks: 'Thank you for being a valued employee!',
     thanksEs: '¡Apreciamos todo lo que haces para el negocio!'
 };
-const LOGO_URL = 'icons/stub-logo.jpg';
+const LOGO_URL = 'icons/stub-logo.jpg';                 // still logo: PDF and printing
+const SCREEN_LOGO = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? LOGO_URL : 'icons/logo-stub.gif';
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 const CLIENT_ID = (typeof window.GMAIL_CLIENT_ID === 'string' && window.GMAIL_CLIENT_ID && !/PASTE|YOUR_/i.test(window.GMAIL_CLIENT_ID)) ? window.GMAIL_CLIENT_ID.trim() : '';
 const FROM_KEY = 'gmailFrom';
@@ -132,7 +133,7 @@ function stubHTML(m) {
     return `
     <article class="stub">
         <header class="stub-top">
-            <div class="stub-co"><img src="${LOGO_URL}" alt="">
+            <div class="stub-co"><img src="${SCREEN_LOGO()}" data-print-src="${LOGO_URL}" alt="">
                 <div><b>${h(CO.name)}</b><span>${h(CO.phone)} · ${h(CO.email)}</span></div></div>
             <div class="stub-title"><b>EARNINGS STATEMENT</b><span>Talón de pago</span><br>
                 <div class="net"><small>NET PAY · PAGO NETO</small><strong>${fmt(m.net)}</strong></div></div>
@@ -167,6 +168,7 @@ function printModels(models) {
     if (!models.length) return;
     const area = $('printArea');
     area.innerHTML = models.map(stubHTML).join('');
+    area.querySelectorAll('img[data-print-src]').forEach(i => { i.src = i.dataset.printSrc; });
     document.body.classList.add('printing');
     const imgs = [...area.querySelectorAll('img')];
     const ready = Promise.all(imgs.map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
