@@ -246,6 +246,19 @@ document.addEventListener('DOMContentLoaded', () => {
     wireZone('addDrop2', 'addImage2');
     $('addEmployeeForm').addEventListener('submit', e => e.preventDefault());
     fillEditForm('');
+    // tap a picture to see it full size
+    $('employeeImages').addEventListener('click', e => {
+        const img = e.target.closest('img');
+        if (!img) return;
+        const view = document.createElement('div');
+        view.className = 'pic-view';
+        view.innerHTML = `<img src="${img.src}" alt=""><button type="button" aria-label="Close">×</button>`;
+        const close = () => { view.remove(); document.removeEventListener('keydown', onKey); };
+        const onKey = ev => { if (ev.key === 'Escape') close(); };
+        view.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(view);
+    });
     // after the employee list loads (and after cloud updates), keep the form in step
     const origRefresh = window.refreshEmployeeDropdowns;
     window.refreshEmployeeDropdowns = function () {
