@@ -23,8 +23,9 @@
 'use strict';
 
 const CFG = window.FIREBASE_CONFIG || null;
-const COLS = ['employees', 'payRecords', 'images', 'appUsers'];
-const COL_LABEL = { employees: 'employees', payRecords: 'pay records', images: 'pictures', appUsers: 'logins' };
+let COLS = ['employees', 'payRecords', 'images', 'appUsers', 'settings'];
+const COL_LABEL = { employees: 'employees', payRecords: 'pay records', images: 'pictures', appUsers: 'logins', settings: 'settings' };
+let settingsBlocked = false;      // the Firestore rules don't list "settings" yet
 const STATE_KEY = 'cloudSync.state.v1';
 const DEVICE_KEY = 'cloudSync.deviceId';
 const MAX_IMAGE_CHARS = 700000;        // Firestore documents must stay under 1 MB
@@ -94,6 +95,7 @@ function labelFor(col, item) {
     if (col === 'payRecords') return `${item.name || ''} ${item.weekStartDate || item.date || ''}`.trim();
     if (col === 'images') return `${item.employeeName || ''} ${item.imageType || ''}`.trim();
     if (col === 'appUsers') return item.username || '';
+    if (col === 'settings') return item.key || '';
     return '';
 }
 
@@ -104,12 +106,12 @@ function labelFor(col, item) {
    --------------------------------------------------------------------- */
 let state = null;
 function emptyState(account) {
-    return { account, shadow: { employees: {}, payRecords: {}, images: {}, appUsers: {} }, cursor: {}, seen: {}, initialized: false, lastSync: null };
+    return { account, shadow: { employees: {}, payRecords: {}, images: {}, appUsers: {}, settings: {} }, cursor: {}, seen: {}, initialized: false, lastSync: null };
 }
 function loadState(account) {
     try {
         const s = JSON.parse(localStorage.getItem(STATE_KEY));
-        if (s && s.account === account && s.shadow) { COLS.forEach(c => { s.shadow[c] = s.shadow[c] || {}; }); s.cursor = s.cursor || {}; s.seen = s.seen || {}; return s; }
+        if (s && s.account === account && s.shadow) { ['employees', 'payRecords', 'images', 'appUsers', 'settings'].forEach(c => { s.shadow[c] = s.shadow[c] || {}; }); s.cursor = s.cursor || {}; s.seen = s.seen || {}; return s; }
     } catch (e) { /* start fresh */ }
     return emptyState(account);
 }
@@ -165,6 +167,12 @@ async function readLocal(cols = COLS) {
         newest.forEach((img, id) => { const { id: _local, ...item } = img; m.set(id, entry(item)); });
         out.images = m;
     }
+    if (want.has('settings')) {
+        const m = new Map();
+        const all = window.Shared ? window.Shared.all() : {};
+        Object.keys(all).forEach(k => m.set(k, entry({ key: k, value: all[k] })));
+        out.settings = m;
+    }
     if (want.has('appUsers')) {
         const m = new Map();
         stores.users.forEach(u => { if (u && u.username) m.set(userId(u.username), entry(u)); });
@@ -179,6 +187,7 @@ async function applyToLocal(col, changes) {
     await waitForDb();
     applying++;
     try {
+        if (col === 'settings') { if (window.Shared) window.Shared.applyRemote(changes); return; }
         if (col === 'employees') {
             const list = getEmployees();
             changes.forEach(({ id, item }) => {
@@ -529,10 +538,27 @@ function startListeners() {
     setStatus('connecting');
     COLS.forEach(col => {
         const since = state.initialized ? (state.cursor[col] || 0) : 0;
-        listeners.push(remote.listen(col, since, (docs, fromServer) => onDocs(col, docs, fromServer), err => {
+        let unsub = null;
+        unsub = remote.listen(col, since, (docs, fromServer) => onDocs(col, docs, fromServer), err => {
+            // Older Firestore rules don't allow "settings": sync everything else and say how to fix it
+            if (col === 'settings' && /permission/i.test((err && (err.code || err.message)) || '')) {
+                console.warn('Cloud: "settings" is not in the Firestore rules yet; business settings stay on this device.');
+                settingsBlocked = true;
+                COLS = COLS.filter(c => c !== 'settings');
+                try { unsub && unsub(); } catch (e) { /* ignore */ }
+                enqueue(async () => {
+                    if (!state) return;
+                    if (!state.initialized) { if (allReady()) await firstSync(); }
+                    else if (allReady()) await pushLocal();
+                });
+                window.dispatchEvent(new Event('cloud-settings-blocked'));
+                try { renderCard(); } catch (e) { /* ignore */ }
+                return;
+            }
             console.error('Cloud listener error', col, err);
             setStatus('error', friendlyError(err));
-        }));
+        });
+        listeners.push(unsub);
     });
 }
 
@@ -568,7 +594,8 @@ function watchLocalChanges() {
         };
         window.storeData.__cloud = true;
     }
-    window.addEventListener('storage', e => { if (e.key === 'names') schedulePush(); });
+    window.addEventListener('storage', e => { if (e.key === 'names' || e.key === 'shared.settings.v1') schedulePush(); });
+    window.addEventListener('shared-settings-local', () => { if (!applying) schedulePush(); });
     window.addEventListener('online', () => { setStatus('connecting'); schedulePush(500); });
     window.addEventListener('offline', () => setStatus('offline'));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedulePush(300); });
@@ -655,6 +682,7 @@ function renderCard() {
         if (canManageCloud()) body += `<button type="button" class="btn-primary" id="cloudSignInBtn">☁️ Sign in to cloud</button>`;
     } else {
         body += `<p class="field-hint">Signed in as <b>${html(cloudUser.email || '')}</b><br>Last sync: ${html(last)}</p>`;
+        if (settingsBlocked) body += `<p class="field-hint cloud-rules-hint">⚠️ Business settings (employer details, tax settings, vacation policy) are not syncing yet. In Firebase → Firestore Database → Rules, add <code>'settings'</code> to the list of collections and press Publish. See <b>firestore.rules</b>.</p>`;
         if (canManageCloud()) body += `<div class="form-actions cloud-actions">
             <button type="button" class="btn-secondary" id="cloudSyncNowBtn">⟳ Sync now</button>
             <button type="button" class="btn-secondary" id="cloudSignOutBtn">Sign out of cloud</button></div>`;
@@ -874,6 +902,7 @@ document.addEventListener('DOMContentLoaded', start);
 // For tests and troubleshooting
 window.cloudSync = {
     get status() { return status; },
+    get settingsBlocked() { return settingsBlocked; },
     get state() { return state; },
     syncNow,
     whenIdle: () => queue,
