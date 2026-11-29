@@ -31,7 +31,7 @@
     </style>
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=10">
+    <link rel="stylesheet" href="css/app.css?v=11">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><picture><source srcset="icons/logo-mark.png" media="(prefers-reduced-motion: reduce)"><img src="icons/logo-stub.gif" alt=""></picture><b>La Casa De Los Trucos</b><small>Payroll</small><i></i></div>
@@ -367,34 +367,12 @@
                 <div class="page-head">
                     <div><h2 class="page-title">Tax filings</h2><p class="muted">Deadlines and worksheets for every payroll tax form: federal Form 941 each quarter, Florida RT-6 each quarter, and Form 940 and W-2s each year.</p></div>
                 </div>
-                <details class="card fold" id="w2EmployerFold">
-                    <summary><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span>Business &amp; tax settings</span> <span id="w2ErStatus"></span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
-                    <div class="form fold-body">
-                        <div class="row2">
-                            <label class="field"><span>Employer name</span><input type="text" id="w2Er_name"></label>
-                            <label class="field"><span>EIN</span><input type="text" id="w2Er_ein" placeholder="12-3456789" inputmode="numeric"></label>
-                        </div>
-                        <label class="field"><span>Street address</span><input type="text" id="w2Er_street" placeholder="Business street address"></label>
-                        <div class="row3">
-                            <label class="field"><span>City</span><input type="text" id="w2Er_city"></label>
-                            <label class="field"><span>State</span><input type="text" id="w2Er_state" maxlength="2"></label>
-                            <label class="field"><span>ZIP code</span><input type="text" id="w2Er_zip" inputmode="numeric"></label>
-                        </div>
-                        <p class="field-hint">Use the name and address the IRS has on file for this EIN. Shared with your other devices through cloud sync.</p>
-                        <div class="form-h">Taxes</div>
-                        <div class="row3">
-                            <label class="field"><span>Federal deposit schedule</span>
-                                <select id="txDeposit">
-                                    <option value="monthly">Monthly (by the 15th of next month)</option>
-                                    <option value="quarterly">With the 941 (under $2,500 a quarter)</option>
-                                </select></label>
-                            <label class="field"><span>Florida RT account number</span><input type="text" id="txRtAccount" inputmode="numeric" placeholder="7 digits"></label>
-                            <label class="field"><span>Florida reemployment tax rate (%)</span><input type="number" id="txRtRate" step="0.01" min="0" max="5.4" placeholder="2.70"></label>
-                        </div>
-                        <p class="field-hint">New Florida employers pay 2.7% for their first 10 quarters. Your own rate is on the yearly rate notice (Form RT-20) from the Florida Department of Revenue.</p>
-                        <div class="btn-row"><button type="button" class="btn btn-primary" id="w2ErSave">Save settings</button></div>
-                    </div>
-                </details>
+                <div class="card tax-bizbar" id="taxBizBar">
+                    <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>
+                    <div class="grow"><b id="taxBizName">Business &amp; tax settings</b><span class="muted" id="taxBizLine"></span></div>
+                    <span id="w2ErStatus"></span>
+                    <a class="btn btn-sm" href="#/settings/business">Edit in Settings</a>
+                </div>
                 <div class="seg tax-tabs" id="taxTabs" role="tablist" aria-label="Tax forms">
                     <button type="button" data-tab="calendar" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
                     <button type="button" data-tab="941"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg>Form 941</button>
@@ -498,7 +476,7 @@
 
             <section class="page" id="page-settings" data-page="settings">
                 <div class="page-head">
-                    <div><h2 class="page-title">Settings</h2><p class="muted">Cloud sync, email, appearance, vacation policy, logins, backups and the phone app.</p></div>
+                    <div><h2 class="page-title">Settings</h2><p class="muted">Business &amp; tax settings, cloud sync, email, appearance, vacation policy, logins, backups and the phone app.</p></div>
                 </div>
                 <div class="settings-body grid-2">
                     <div class="stack">
@@ -508,6 +486,36 @@
                         <div class="card" id="appearanceCard"></div>
                     </div>
                     <div class="stack">
+                <div class="card admin-only biz-card" id="w2EmployerFold">
+                            <div class="card-head"><h3>Business &amp; tax settings</h3><span id="w2ErStatus2"></span></div>
+                            <p class="field-hint">Used on W-2s and the tax worksheets (Form 941, Florida RT-6, Form 940) and for the deadline calendar.</p>
+                            <div class="form">
+                                <div class="row2">
+                                    <label class="field"><span>Employer name</span><input type="text" id="w2Er_name"></label>
+                                    <label class="field"><span>EIN</span><input type="text" id="w2Er_ein" placeholder="12-3456789" inputmode="numeric"></label>
+                                </div>
+                                <label class="field"><span>Street address</span><input type="text" id="w2Er_street" placeholder="Business street address"></label>
+                                <div class="row3">
+                                    <label class="field"><span>City</span><input type="text" id="w2Er_city"></label>
+                                    <label class="field"><span>State</span><input type="text" id="w2Er_state" maxlength="2"></label>
+                                    <label class="field"><span>ZIP code</span><input type="text" id="w2Er_zip" inputmode="numeric"></label>
+                                </div>
+                                <p class="field-hint">Use the name and address the IRS has on file for this EIN. Shared with your other devices through cloud sync.</p>
+                                <div class="form-h">Taxes</div>
+                                <label class="field"><span>Federal deposit schedule</span>
+                                        <select id="txDeposit">
+                                            <option value="monthly">Monthly (by the 15th of next month)</option>
+                                            <option value="semiweekly">Twice a week / semiweekly (Monday paydays: by Friday)</option>
+                                            <option value="quarterly">With the 941 (under $2,500 a quarter)</option>
+                                        </select></label>
+                            <div class="row2">
+                                    <label class="field"><span>Florida RT account number</span><input type="text" id="txRtAccount" inputmode="numeric" placeholder="7 digits"></label>
+                                    <label class="field"><span>Florida reemployment tax rate (%)</span><input type="number" id="txRtRate" step="0.01" min="0" max="5.4" placeholder="2.70"></label>
+                                </div>
+                                <p class="field-hint">The IRS tells you your deposit schedule each year (based on your 941 taxes in the lookback period: $50,000 or less = monthly, more = semiweekly). New Florida employers pay 2.7% for their first 10 quarters. Your own rate is on the yearly rate notice (Form RT-20) from the Florida Department of Revenue.</p>
+                                <div class="btn-row"><button type="button" class="btn btn-primary" id="w2ErSave">Save settings</button></div>
+                            </div>
+                        </div>
                         <div class="card admin-only" id="vacationPolicyCard"></div>
                         <div id="userManager" class="card" style="display:none;">
                             <div class="card-head"><h3>Program logins</h3></div>
@@ -618,15 +626,15 @@
 <script src="js/paystubs.js?v=8"></script>
 <script src="js/employees.js?v=3"></script>
 <script src="js/reports.js?v=6"></script>
-<script src="js/w2.js?v=3"></script>
-<script src="js/taxes.js?v=1"></script>
+<script src="js/w2.js?v=5"></script>
+<script src="js/taxes.js?v=3"></script>
 <script src="js/vacation.js?v=1"></script>
 <script src="js/home.js?v=1"></script>
 <script src="js/festive.js?v=1"></script>
 <script src="js/sortable.js?v=2"></script>
 <script src="js/ui.js?v=1"></script>
-<script src="js/i18n-es.js?v=1"></script>
+<script src="js/i18n-es.js?v=3"></script>
 <script src="js/i18n.js?v=1"></script>
-<script src="js/shell.js?v=8"></script>
+<script src="js/shell.js?v=9"></script>
 </body>
 </html>
