@@ -11,6 +11,7 @@ const PAGES = {
     stubs: 'Pay stubs',
     employees: 'Employees',
     reports: 'Reports',
+    w2: 'W-2 forms',
     settings: 'Settings'
 };
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

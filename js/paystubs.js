@@ -265,7 +265,10 @@ function summaryHTML(m) {
         </footer>
     </article>`;
 }
-const docHTML = m => (m.kind === 'summary' ? summaryHTML(m) : stubHTML(m));
+// Other documents (W-2) plug in here: { html, draw, title, subject, body, canEmail, notes, onEmailed, bundleName }
+const KINDS = {};
+function registerKind(kind, impl) { KINDS[kind] = impl; }
+const docHTML = m => (KINDS[m.kind] ? KINDS[m.kind].html(m) : m.kind === 'summary' ? summaryHTML(m) : stubHTML(m));
 
 function printModels(models) {
     if (!models.length) return;
@@ -504,11 +507,12 @@ async function buildPdf(models) {
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('The PDF tool did not load. Reload the page and try again.');
     const logo = await logoDataUrl();
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', compress: true });
-    doc.setProperties({ title: models.length === 1 ? `${models[0].kind === 'summary' ? 'Earnings summary' : 'Pay stub'} - ${models[0].name} - ${models[0].period}` : 'Pay stubs', author: CO.name });
+    doc.setProperties({ title: KINDS[models[0].kind] ? `Form W-2 ${models[0].year}${models.length === 1 ? ' - ' + models[0].name : ''}` : models.length === 1 ? `${models[0].kind === 'summary' ? 'Earnings summary' : 'Pay stub'} - ${models[0].name} - ${models[0].period}` : 'Pay stubs', author: CO.name });
     models.forEach((m, i) => {
         if (i) doc.addPage();
         const start = doc.getNumberOfPages();
-        if (m.kind === 'summary') { drawSummary(doc, m, logo); pageNumbers(doc, start, `${m.name} - ${m.label}`); }
+        if (KINDS[m.kind]) KINDS[m.kind].draw(doc, m, logo);
+        else if (m.kind === 'summary') { drawSummary(doc, m, logo); pageNumbers(doc, start, `${m.name} - ${m.label}`); }
         else drawStub(doc, m, logo);
     });
     return doc;
@@ -516,6 +520,7 @@ async function buildPdf(models) {
 
 function bundleName(models) {
     if (models.length === 1) return models[0].fileName;
+    if (KINDS[models[0].kind] && KINDS[models[0].kind].bundleName) return KINDS[models[0].kind].bundleName(models);
     if (models[0].kind === 'summary') return `PayStatements-${fileSafe(models[0].label)}.pdf`;
     const weeks = [...new Set(models.map(m => m.start))];
     return weeks.length === 1 ? `PayStubs-week-${weeks[0]}.pdf` : `PayStubs-${ymd(new Date())}.pdf`;
@@ -656,8 +661,9 @@ async function gmailSend({ to, toName, subject, html, pdfBytes, fileName }) {
     return res.json();
 }
 
-const subjectFor = m => m.kind === 'summary' ? `Earnings summary / Resumen de pagos - ${m.label}` : `Pay stub / Talón de pago - ${m.period}`;
+const subjectFor = m => KINDS[m.kind] ? KINDS[m.kind].subject(m) : m.kind === 'summary' ? `Earnings summary / Resumen de pagos - ${m.label}` : `Pay stub / Talón de pago - ${m.period}`;
 function emailBody(m) {
+    if (KINDS[m.kind]) return KINDS[m.kind].body(m);
     const first = String(m.name).split(' ')[0];
     if (m.kind === 'summary') {
         return `<div style="font-family:Arial,Helvetica,sans-serif;color:#241D25;max-width:560px;font-size:15px;line-height:1.5">
@@ -694,6 +700,7 @@ function emailBody(m) {
 }
 
 async function markEmailed(m, to) {
+    if (KINDS[m.kind] && KINDS[m.kind].onEmailed) { try { await KINDS[m.kind].onEmailed(m, to); } catch (e) { console.warn(e); } return; }
     if (m.kind === 'summary') return;
     try {
         const all = await allRecords();
@@ -719,16 +726,17 @@ async function emailModels(models, { confirmFirst = true } = {}) {
             buttons: [['ok', 'OK']]
         });
     }
-    const ok = models.filter(m => EMAIL_RE.test(m.email));
-    const missing = models.filter(m => !EMAIL_RE.test(m.email));
-    if (!ok.length) return say(models.length === 1 ? `${models[0].name} has no email address. Add it under Employees.` : 'None of the selected employees has an email address.', 'error');
+    const why = m => !EMAIL_RE.test(m.email) ? 'no email' : (KINDS[m.kind] && KINDS[m.kind].canEmail ? KINDS[m.kind].canEmail(m) : true);
+    const ok = models.filter(m => why(m) === true);
+    const missing = models.filter(m => why(m) !== true);
+    if (!ok.length) return say(models.length === 1 ? `${models[0].name}: ${why(models[0]) === 'no email' ? 'no email address. Add it under Employees.' : why(models[0])}` : 'None of the selected employees can be emailed (no email address or no consent).', 'error');
 
     let tokenPromise = null;
     if (confirmFirst) {
         const list = ok.map(m => `<li>${h(m.name)} → ${h(m.email)}${m.emailedAt ? ` <span class="muted">(already sent ${h(nice(ymd(new Date(m.emailedAt))))})</span>` : ''}</li>`).join('');
         const v = await ask({
-            title: ok.length === 1 ? (ok[0].kind === 'summary' ? 'Email this earnings summary?' : 'Email this pay stub?') : `Email ${ok.length} ${ok[0].kind === 'summary' ? 'earnings summaries' : 'pay stubs'}?`,
-            html: `<ul class="steps">${list}</ul>${missing.length ? `<p class="field-hint">No email on file, skipped: ${h(missing.map(m => m.name).join(', '))}</p>` : ''}<p class="field-hint">Sent from your Gmail with the PDF attached. It will appear in your Sent folder.</p>`,
+            title: KINDS[ok[0].kind] ? `Email ${ok.length === 1 ? 'this ' + KINDS[ok[0].kind].title : ok.length + ' ' + KINDS[ok[0].kind].title + 's'}?` : ok.length === 1 ? (ok[0].kind === 'summary' ? 'Email this earnings summary?' : 'Email this pay stub?') : `Email ${ok.length} ${ok[0].kind === 'summary' ? 'earnings summaries' : 'pay stubs'}?`,
+            html: `<ul class="steps">${list}</ul>${missing.length ? `<p class="field-hint">Skipped: ${h(missing.map(m => `${m.name} (${why(m)})`).join(', '))}</p>` : ''}<p class="field-hint">Sent from your Gmail with the PDF attached. It will appear in your Sent folder.</p>`,
             buttons: [['cancel', 'Cancel'], ['send', ok.length === 1 ? 'Send' : `Send ${ok.length}`]],
             onClick: v2 => { if (v2 === 'send') tokenPromise = requestToken(); }   // opens Google's window inside the tap
         });
@@ -769,7 +777,8 @@ async function emailModels(models, { confirmFirst = true } = {}) {
     if (failed.length) {
         ask({ title: sent ? `Sent ${sent}, ${failed.length} not sent` : 'Not sent', html: `<ul class="steps">${failed.map(f => `<li>${h(f)}</li>`).join('')}</ul>`, buttons: [['ok', 'OK']] });
     } else {
-        say(`✅ ${sent} ${models[0].kind === 'summary' ? 'summar' + (sent === 1 ? 'y' : 'ies') : 'pay stub' + (sent === 1 ? '' : 's')} emailed${missing.length ? ` (${missing.length} skipped: no email)` : ''}.`, 'success');
+        if (KINDS[models[0].kind]) say(`✅ ${sent} ${KINDS[models[0].kind].title}${sent === 1 ? '' : 's'} emailed${missing.length ? ` (${missing.length} skipped)` : ''}.`, 'success');
+        else say(`✅ ${sent} ${models[0].kind === 'summary' ? 'summar' + (sent === 1 ? 'y' : 'ies') : 'pay stub' + (sent === 1 ? '' : 's')} emailed${missing.length ? ` (${missing.length} skipped: no email)` : ''}.`, 'success');
     }
 }
 
@@ -808,20 +817,22 @@ async function openStub(rec, { unsaved = false } = {}) {
 function openModel(m, { unsaved = false } = {}) {
     const rec = m.rec || {};
     current = { model: m, unsaved };
-    $('stubTitle').textContent = `${m.kind === 'summary' ? 'Earnings summary' : 'Pay stub'} · ${m.name}`;
+    $('stubTitle').textContent = `${KINDS[m.kind] ? KINDS[m.kind].heading(m) : m.kind === 'summary' ? 'Earnings summary' : 'Pay stub'} · ${m.name}`;
     $('payStub').innerHTML = docHTML(m);
     const notes = [];
     if (unsaved) notes.push('<span class="chip warn">Not saved. This stub is only for viewing or printing.</span>');
+    if (KINDS[m.kind] && KINDS[m.kind].notes) notes.push(...KINDS[m.kind].notes(m));
     if (m.kind === 'summary') notes.push(`<span class="chip">${m.count} pay week${m.count === 1 ? '' : 's'} · ${h(m.covered)}</span>`);
     if (m.emailedAt) notes.push(`<span class="chip ok">Emailed to ${h(m.emailedTo || m.email)} on ${h(nice(ymd(new Date(m.emailedAt))))}</span>`);
-    else if (!m.email && isAdmin()) notes.push('<span class="chip">No email on file. Add one under Employees to email this stub.</span>');
+    else if (!m.email && isAdmin() && !KINDS[m.kind]) notes.push('<span class="chip">No email on file. Add one under Employees to email this stub.</span>');
     $('stubNote').innerHTML = notes.join(' ');
     const emailBtn = $('emailStubButton');
-    emailBtn.disabled = !m.email;
-    emailBtn.title = m.email ? `Email to ${m.email}` : 'This employee has no email address';
+    const canMail = !KINDS[m.kind] || !KINDS[m.kind].canEmail || KINDS[m.kind].canEmail(m) === true;
+    emailBtn.disabled = !m.email || !canMail;
+    emailBtn.title = !m.email ? 'This employee has no email address' : !canMail ? KINDS[m.kind].canEmail(m) : `Email to ${m.email}`;
     emailBtn.lastChild.textContent = m.emailedAt ? 'Email again' : 'Email';
     $('shareStubButton').hidden = !canShareFiles();
-    $('deleteStubEntryButton').hidden = !(isAdmin() && m.kind !== 'summary' && rec.id != null && !unsaved);
+    $('deleteStubEntryButton').hidden = !(isAdmin() && !m.kind && rec.id != null && !unsaved);
     $('payStubModal').style.display = 'flex';
     $('payStubModal').querySelector('.modal-body').scrollTop = 0;
 }
@@ -830,7 +841,7 @@ function closeStub() { $('payStubModal').style.display = 'none'; current = null;
 async function currentModel() {
     if (!current) return null;
     // re-read: the entry may have been saved (or emailed) since the window opened
-    if (current.model.kind !== 'summary' && current.model.rec) {
+    if (!current.model.kind && current.model.rec) {
         const all = await allRecords();
         const fresh = all.find(r => sameRecord(r, current.model.rec));
         if (fresh) current.model = buildModel(fresh, all);
@@ -844,7 +855,7 @@ window.downloadPayStubPdf = async () => { const m = await currentModel(); if (m)
 window.emailPayStub = () => {
     if (!current) return;
     // no "await" before the email step: Google's window must open from this tap
-    emailModels([current.model]).then(() => { if (current && current.model.kind !== 'summary') openStub(current.model.rec, { unsaved: current.unsaved }); });
+    emailModels([current.model]).then(() => { if (current && !current.model.kind) openStub(current.model.rec, { unsaved: current.unsaved }); });
 };
 window.generatePayStub = function () {
     if (lastResult) openStub(lastResult.data, { unsaved: !lastResult.saved });
@@ -1184,5 +1195,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-window.PayStubs = { parts, openStub, openModel, buildSummary, logoDataUrl, pdfHeader, pdfTable, pdfPairs, pdfBoxes, pdfFooter, pageNumbers, closeStub, refreshPage: refreshStubsPage, printModels, downloadModels, emailModels, modelsFor, buildModel, stubHTML, buildPdf, renderGmailCard, ask, _gmail: G };
+window.PayStubs = { registerKind, requestToken, gmailSend, gmailConfigured, emailBody, parts, openStub, openModel, buildSummary, logoDataUrl, pdfHeader, pdfTable, pdfPairs, pdfBoxes, pdfFooter, pageNumbers, closeStub, refreshPage: refreshStubsPage, printModels, downloadModels, emailModels, modelsFor, buildModel, stubHTML, buildPdf, renderGmailCard, ask, _gmail: G };
 })();
