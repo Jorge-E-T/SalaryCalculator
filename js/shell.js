@@ -7,11 +7,12 @@
 'use strict';
 
 const PAGES = {
+    home: 'Home',
     payroll: 'Payroll',
     stubs: 'Pay stubs',
     employees: 'Employees',
     reports: 'Reports',
-    w2: 'W-2 forms',
+    taxes: 'Tax filings',
     settings: 'Settings'
 };
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,7 +21,8 @@ const fmt = v => '$' + (Number(v) || 0).toLocaleString('en-US', { minimumFractio
 /* ---------------- pages ---------------- */
 function pageFromHash() {
     const p = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
-    return PAGES[p] ? p : 'payroll';
+    if (p === 'w2') return 'taxes';
+    return PAGES[p] ? p : 'home';
 }
 function showPage(p) {
     document.querySelectorAll('.page').forEach(s => s.classList.toggle('on', s.dataset.page === p));
@@ -30,6 +32,8 @@ function showPage(p) {
     document.body.dataset.page = p;
     if (!document.body.classList.contains('compact')) window.scrollTo({ top: 0 });
     if (p === 'stubs' && window.PayStubs) window.PayStubs.refreshPage(true);
+    if (p === 'taxes' && window.Taxes) setTimeout(() => window.Taxes.renderAll(), 0);
+    if (p === 'home' && window.Home) setTimeout(() => window.Home.render(), 0);
     if (p === 'reports' && typeof ytdChart !== 'undefined' && ytdChart) setTimeout(() => ytdChart.resize(), 30);
 }
 window.addEventListener('hashchange', () => showPage(pageFromHash()));

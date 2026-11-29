@@ -36,8 +36,7 @@ const wageBase = y => WAGE_BASE[y] || WAGE_BASE[Math.max(...Object.keys(WAGE_BAS
 const EMPLOYER_KEY = 'w2.employer';
 const DEFAULT_EMPLOYER = { name: 'LA CASA DE LOS TRUCOS, INC.', ein: '59-1536632', street: '', city: 'Miami', state: 'FL', zip: '' };
 function employer() {
-    try { return { ...DEFAULT_EMPLOYER, ...JSON.parse(localStorage.getItem(EMPLOYER_KEY) || '{}') }; }
-    catch (e) { return { ...DEFAULT_EMPLOYER }; }
+    return window.Shared ? window.Shared.get('employer', { ...DEFAULT_EMPLOYER }) : { ...DEFAULT_EMPLOYER };
 }
 const employerReady = e => !!(e.name && /^\d{2}-\d{7}$/.test(e.ein) && e.street && e.city && e.state && e.zip);
 const CONTACT = { phone: '(305) 858-5029', email: 'lacasadelostrucos@hotmail.com' };
@@ -456,7 +455,7 @@ async function worksheet(models) {
 let shown = [];
 const picked = new Set();
 
-function pageOn() { const p = $('page-w2'); return !!(p && p.classList.contains('on')); }
+function pageOn() { const p = $('page-taxes'), w = $('page-w2'); return !!(p && p.classList.contains('on') && w && !w.hidden); }
 
 async function refresh(force) {
     if (!force && !pageOn()) return;
@@ -520,6 +519,10 @@ function guardEmployer() {
 function renderEmployer() {
     const e = employer();
     ['name', 'ein', 'street', 'city', 'state', 'zip'].forEach(k => { const i = $('w2Er_' + k); if (i && document.activeElement !== i) i.value = e[k] || ''; });
+    const tx = window.Shared ? window.Shared.get('tax', { deposit: 'monthly', rtAccount: '', rtRate: 2.7 }) : {};
+    if ($('txDeposit') && document.activeElement !== $('txDeposit')) $('txDeposit').value = tx.deposit || 'monthly';
+    if ($('txRtAccount') && document.activeElement !== $('txRtAccount')) $('txRtAccount').value = tx.rtAccount || '';
+    if ($('txRtRate') && document.activeElement !== $('txRtRate')) $('txRtRate').value = tx.rtRate != null ? tx.rtRate : 2.7;
     const ok = employerReady(e);
     $('w2ErStatus').innerHTML = ok ? '<span class="chip ok">Complete</span>' : '<span class="chip warn">Address needed</span>';
     if (!ok) $('w2EmployerFold').open = true;
@@ -547,18 +550,20 @@ function wire() {
         const v = k => ($('w2Er_' + k).value || '').trim();
         const e = { name: v('name').toUpperCase(), ein: v('ein'), street: v('street'), city: v('city'), state: v('state').toUpperCase(), zip: v('zip') };
         if (!/^\d{2}-\d{7}$/.test(e.ein)) return say('EIN must look like 12-3456789.', 'error');
-        localStorage.setItem(EMPLOYER_KEY, JSON.stringify(e));
+        window.Shared.set('employer', e);
+        const rate = parseFloat($('txRtRate').value);
+        window.Shared.set('tax', { deposit: $('txDeposit').value, rtAccount: ($('txRtAccount').value || '').trim(), rtRate: isFinite(rate) ? rate : 2.7 });
+        window.dispatchEvent(new Event('tax-settings-saved'));
         if (employerReady(e)) $('w2EmployerFold').open = false;
         refresh(true);
-        say('Employer details saved on this device.', 'success');
+        say('Employer details saved' + (window.cloudSync && window.cloudSync.status !== 'off' ? ' and synced to your other devices.' : '.'), 'success');
     });
-    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/w2')) setTimeout(() => refresh(true), 30); });
-    if (location.hash.startsWith('#/w2')) setTimeout(() => refresh(true), 1200);
+    if (window.Shared) window.Shared.onChange(() => { try { renderEmployer(); refresh(); } catch (e) { /* ignore */ } });
     // keep the list current after edits / cloud updates
     const orig = window.refreshEmployeeDropdowns;
     window.refreshEmployeeDropdowns = function () { const r = orig.apply(this, arguments); try { refresh(); } catch (e) { /* ignore */ } return r; };
 }
 
 document.addEventListener('DOMContentLoaded', () => { register(); wire(); });
-window.W2 = { buildW2, w2sFor, refresh, worksheet, taxYear, deadline };
+window.W2 = { employer, employerReady, renderEmployer, maskSsn, fullSsn, erLines, buildW2, w2sFor, refresh, worksheet, taxYear, deadline };
 })();
