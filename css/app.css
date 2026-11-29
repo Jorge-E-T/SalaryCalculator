@@ -651,3 +651,8 @@ body.compact .emp-name, body.compact .emp-fig b { font-size: 10px; }
     #printArea .w2-doc:last-child .w2-page:last-child { break-after: auto; }
     #printArea .w2-grid { grid-template-columns: 1fr 1fr !important; }
 }
+.w2-guide .fold-body h4 { margin: 16px 0 4px; font-size: 15px; color: var(--ink, #241D25); }
+.w2-guide .fold-body h4:first-of-type { margin-top: 8px; }
+.w2-guide .steps li { margin: 7px 0; color: var(--ink, #241D25); line-height: 1.5; }
+.w2-guide .chip.warn { display: inline-flex; margin: 0 0 8px; white-space: normal; }
+.w2-help a, .w2-guide a { color: var(--primary); font-weight: 700; }
