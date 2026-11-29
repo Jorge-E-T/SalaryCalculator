@@ -485,3 +485,123 @@ body.compact .image-container { height: 90px; padding: 2px; }
 .pic-view { position: fixed; inset: 0; z-index: 5000; background: rgba(20, 14, 24, .88); display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
 .pic-view img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 .pic-view button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 26px; cursor: pointer; }
+
+/* pay stubs: period choices and statements */
+.range-pick { display: inline-flex; align-items: center; gap: 6px; }
+.range-pick input { width: 160px; }
+#stubYear { width: auto; min-width: 110px; }
+.mode-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -2px 0 10px; }
+.mode-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.period-note { margin: 0 0 10px; }
+.period-note:empty { display: none; }
+.stub .sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.stub table.weeks td:first-child { white-space: nowrap; }
+@media (max-width: 760px) {
+    .range-pick { width: 100%; }
+    .range-pick input { flex: 1; width: auto; min-width: 0; }
+    #stubYear { width: 100%; }
+    .stub .sum-grid { grid-template-columns: 1fr; gap: 0; }
+    #stubMode { display: flex; width: 100%; }
+    #stubMode button { flex: 1; text-align: center; }
+}
+
+/* =========================================================
+   REPORTS: accounting table + pay breakdown
+   Colors validated for color-blind readers (legend + table always shown)
+   ========================================================= */
+:root { --c-net: #2E7A4F; --c-ss: #257de0; --c-med: #f47230; --c-fed: #6a4ce2; --c-btax: #ee7fac; --c-reg: #257de0; --c-ot: #E8892B; --c-bonus: #00b894; }
+.c-net { background: var(--c-net); fill: var(--c-net); } .c-ss { background: var(--c-ss); fill: var(--c-ss); }
+.c-med { background: var(--c-med); fill: var(--c-med); } .c-fed { background: var(--c-fed); fill: var(--c-fed); }
+.c-btax { background: var(--c-btax); fill: var(--c-btax); } .c-reg { background: var(--c-reg); fill: var(--c-reg); }
+.c-ot { background: var(--c-ot); fill: var(--c-ot); } .c-bonus { background: var(--c-bonus); fill: var(--c-bonus); }
+.report-stack { display: flex; flex-direction: column; gap: 18px; max-width: 1180px; }
+.report-filters { display: grid; grid-template-columns: minmax(180px, 1.3fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.report-filters .btn-row { flex-wrap: nowrap; }
+.acct-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.acct-head h4 { font: 400 19px var(--f-display); margin: 0; }
+.acct-table tr.total-row td, .detail-table tr.total-row td { background: var(--sunk); font-weight: 700; }
+.totals-box { margin-top: 0; max-height: none; overflow: visible; }
+#accountingTotals .field-hint { margin-top: 8px; }
+.breakdown:empty { display: none; }
+.bd-span { margin: -4px 0 12px; }
+.empty-note { color: var(--muted); padding: 18px 0; text-align: center; }
+.bd-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+.bd-kpi { background: var(--sunk); border-radius: 10px; padding: 11px 14px; }
+.bd-kpi span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.bd-kpi b { display: block; font-size: 22px; font-weight: 700; margin: 2px 0; }
+.bd-kpi small { color: var(--muted); font-size: 12.5px; }
+.bd-kpi.net { background: var(--green-soft); }
+.bd-kpi.net b { color: var(--green); }
+.bd-sec { margin-top: 22px; }
+.bd-sec h4 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.segbar { display: flex; gap: 2px; height: 28px; }
+.seg-block { border-radius: 4px; min-width: 3px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; cursor: default; }
+.seg-block.c-med, .seg-block.c-btax { color: var(--ink); }
+.bd-legend { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 18px; }
+.bd-legend li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.bd-legend li b { margin-left: auto; font-weight: 600; }
+.bd-legend li em { font-style: normal; color: var(--muted); width: 48px; text-align: right; font-size: 12.5px; }
+.bd-legend.inline { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; }
+.sw { width: 11px; height: 11px; border-radius: 3px; flex: none; display: inline-block; }
+.emp-bars { display: flex; flex-direction: column; gap: 6px; }
+.emp-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 88px; align-items: center; gap: 12px; padding: 3px 6px; margin: 0 -6px; border-radius: 6px; cursor: default; }
+.emp-row:hover { background: #FBF6EF; }
+.emp-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emp-track { display: flex; gap: 2px; height: 14px; }
+.emp-track > div { height: 100%; min-width: 2px; }
+.emp-track > div:last-child { border-radius: 0 4px 4px 0; }
+.emp-fig { text-align: right; line-height: 1.15; }
+.emp-fig b { display: block; font-size: 14px; }
+.emp-fig small { color: var(--muted); font-size: 11.5px; }
+.chart-scroll { overflow-x: auto; }
+.month-chart { width: 100%; min-width: 520px; height: auto; display: block; }
+.month-chart, .month-chart * { stroke: none; }
+.month-chart .grid { stroke: var(--line); stroke-width: 1; }
+.month-chart .grid.base { stroke: var(--line-2); }
+.month-chart .ax { font: 600 11px var(--f-body); fill: var(--muted); }
+.month-chart .hit { fill: transparent; }
+.month-chart .col:hover .hit { fill: rgba(232, 137, 43, .07); }
+.detail-table { font-size: 13px; }
+.detail-table th, .detail-table td { padding: 7px 9px; }
+.viz-tip { position: fixed; z-index: 6000; pointer-events: none; background: var(--night); color: #fff; border-radius: 8px; padding: 8px 11px; font-size: 12.5px; line-height: 1.45; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); max-width: 260px; }
+.viz-tip b { display: block; margin-bottom: 2px; }
+@media (max-width: 1080px) {
+    .report-filters { grid-template-columns: 1fr 1fr; }
+    .report-filters .field:first-child { grid-column: 1 / -1; }
+    .report-filters .btn-row { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+    .bd-kpis { grid-template-columns: 1fr 1fr; }
+    .bd-kpi b { font-size: 18px; }
+    .emp-row { grid-template-columns: 96px minmax(0, 1fr) 64px; gap: 8px; }
+    .emp-name { font-size: 13px; }
+    .bd-legend { grid-template-columns: 1fr; }
+}
+body.compact .report-filters { grid-template-columns: 1fr; gap: 4px; }
+body.compact .bd-kpis { grid-template-columns: 1fr 1fr; gap: 4px; }
+body.compact .bd-kpi { padding: 4px 6px; }
+body.compact .bd-kpi b { font-size: 12px; }
+body.compact .bd-kpi span, body.compact .bd-kpi small { font-size: 8.5px; }
+body.compact .bd-sec { margin-top: 8px; }
+body.compact .bd-sec h4 { font-size: 11px; margin-bottom: 4px; }
+body.compact .segbar { height: 16px; }
+body.compact .seg-block span { display: none; }
+body.compact .bd-legend li { font-size: 10px; }
+body.compact .emp-row { grid-template-columns: 64px minmax(0, 1fr) 46px; gap: 4px; }
+body.compact .emp-name, body.compact .emp-fig b { font-size: 10px; }
+#ytdTotals p.field-hint, #ytdTotals p.empty-note { background: none; padding: 0; border-radius: 0; }
+
+/* hours / overtime / vacation / bonus everywhere */
+:root { --c-vac: #ee7fac; }
+.c-vac { background: var(--c-vac); fill: var(--c-vac); }
+.seg-block.c-vac, .seg-block.c-ot { color: var(--ink); }
+.bd-kpis.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bd-legend li.tot { font-weight: 700; }
+.bd-legend li.tot span { padding-left: 19px; }
+.acct-sub { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 6px; }
+.table tr.total-row td { background: var(--sunk); font-weight: 700; }
+#weeklyInfoTable tr.total-row td { position: sticky; bottom: 0; }
+.stub table.weeks { font-size: 11.5px; }
+.stub table.weeks th, .stub table.weeks td { padding: 5px 6px; }
+@media (max-width: 1080px) { .bd-kpis.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .bd-kpis.five { grid-template-columns: 1fr 1fr; } .bd-kpis.five .bd-kpi:first-child { grid-column: 1 / -1; } }
