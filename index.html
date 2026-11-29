@@ -150,9 +150,9 @@
             <!-- ================= EMPLOYEES ================= -->
             <section class="page" id="page-employees" data-page="employees">
                 <div class="page-head">
-                    <div><h2 class="page-title">Employees</h2><p class="muted">Pay history, contact details and pictures. Tap a week to open its pay stub.</p></div>
+                    <div><h2 class="page-title">Employees</h2><p class="muted">Pick an employee to see their pay history and edit their information. Tap a week to open its pay stub.</p></div>
                 </div>
-                <div class="grid-2 bottom-section">
+                <div class="emp-stack bottom-section">
                     <div id="weeklyInfoSection" class="card">
                         <div class="card-head"><h3>Pay history</h3>
                             <button id="exportEmployeeInfoToExcel" class="btn btn-sm" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel</button>
@@ -170,11 +170,14 @@
                         </div>
                     </div>
 
-                    <div class="card employee-card">
-                        <div class="card-head"><h3>Add or update an employee</h3></div>
-                        <form id="employeeForm" class="form">
-                            <label class="field"><span>Name</span><input type="text" id="newName" required></label>
-                            <div class="row2">
+                    <!-- EDIT the employee picked above -->
+                    <details class="card fold employee-card" id="editEmployeeFold">
+                        <summary><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg><span id="editFoldTitle">Edit employee</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+                        <p class="field-hint" id="editEmptyHint">Pick an employee in Pay history above, then edit their information here.</p>
+                        <form id="employeeForm" class="form fold-body">
+                            <label class="field"><span>Name</span><input type="text" id="newName" required autocomplete="off"></label>
+                            <small class="field-hint" id="renameHint" hidden>Changing the name also renames this employee's pay history, pictures and login.</small>
+                            <div class="row3">
                                 <label class="field"><span>Marital status</span>
                                     <select id="maritalStatus" required>
                                         <option value="">Select</option>
@@ -183,44 +186,86 @@
                                     </select>
                                 </label>
                                 <label class="field"><span>Dependents</span><input type="number" id="dependents" min="0" step="1"></label>
+                                <label class="field"><span>Phone</span><input type="tel" id="phone" required></label>
                             </div>
                             <div class="row2">
-                                <label class="field"><span>Phone</span><input type="tel" id="phone" required></label>
                                 <label class="field"><span>Email (for pay stubs)</span><input type="email" id="email" placeholder="employee@email.com"></label>
+                                <label class="field"><span>Social Security number</span><input type="text" id="ssn" required autocomplete="off"></label>
                             </div>
                             <label class="field"><span>Address</span><input type="text" id="address" required></label>
-                            <label class="field"><span>Social Security number</span><input type="text" id="ssn" required autocomplete="off"></label>
                             <label class="check checkbox-label" for="employeeActive">
                                 <input type="checkbox" id="employeeActive" checked> Active (show in employee lists)
                             </label>
-
                             <div class="image-upload-container">
                                 <div class="image-upload">
-                                    <span class="form-h">Picture 1</span>
+                                    <span class="form-h">Replace picture 1</span>
                                     <div id="dropZone1" class="drop-zone"><p>Drop or tap to add</p><input type="file" id="image1" accept="image/*"></div>
                                 </div>
                                 <div class="image-upload">
-                                    <span class="form-h">Picture 2</span>
+                                    <span class="form-h">Replace picture 2</span>
                                     <div id="dropZone2" class="drop-zone"><p>Drop or tap to add</p><input type="file" id="image2" accept="image/*"></div>
                                 </div>
                             </div>
                             <div class="form-actions">
-                                <button type="button" id="addUpdateEmployeeButton" class="btn btn-primary">Save employee</button>
+                                <button type="button" id="addUpdateEmployeeButton" class="btn btn-primary">Save changes</button>
+                                <button type="button" id="cancelEditButton" class="btn">Undo changes</button>
+                                <span class="spacer"></span>
                                 <button type="button" id="deleteEmployeeButton" class="btn btn-danger-text">Delete employee</button>
                             </div>
-
-                            <details id="activeManager" class="active-manager">
-                                <summary id="activeManagerSummary">Show / hide employees</summary>
-                                <p class="field-hint">Uncheck an employee to hide them from the drop-down lists. Their pay history is kept and still counts in "All Employees" reports.</p>
-                                <label class="check checkbox-label" for="showInactiveToggle">
-                                    <input type="checkbox" id="showInactiveToggle"> Show inactive employees in the drop-down lists too
-                                </label>
-                                <input type="text" id="activeEmployeeFilter" placeholder="Search names…">
-                                <div id="activeEmployeeList" class="active-employee-list"></div>
-                                <button type="button" id="markAllActiveButton" class="btn btn-sm">Mark all active</button>
-                            </details>
                         </form>
-                    </div>
+                    </details>
+
+                    <!-- ADD a new employee -->
+                    <details class="card fold admin-only" id="addEmployeeFold" data-view="people">
+                        <summary><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg><span>Add new employee</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+                        <form id="addEmployeeForm" class="form fold-body" autocomplete="off">
+                            <label class="field"><span>Name</span><input type="text" id="addName" required></label>
+                            <div class="row3">
+                                <label class="field"><span>Marital status</span>
+                                    <select id="addMarital" required>
+                                        <option value="">Select</option>
+                                        <option value="Single">Single</option>
+                                        <option value="Married">Married</option>
+                                    </select>
+                                </label>
+                                <label class="field"><span>Dependents</span><input type="number" id="addDependents" min="0" step="1" value="0"></label>
+                                <label class="field"><span>Phone</span><input type="tel" id="addPhone" required></label>
+                            </div>
+                            <div class="row2">
+                                <label class="field"><span>Email (for pay stubs)</span><input type="email" id="addEmail" placeholder="employee@email.com"></label>
+                                <label class="field"><span>Social Security number</span><input type="text" id="addSsn" required></label>
+                            </div>
+                            <label class="field"><span>Address</span><input type="text" id="addAddress" required></label>
+                            <div class="image-upload-container">
+                                <div class="image-upload">
+                                    <span class="form-h">Picture 1 (optional)</span>
+                                    <div id="addDrop1" class="drop-zone"><p>Drop or tap to add</p><input type="file" id="addImage1" accept="image/*"></div>
+                                </div>
+                                <div class="image-upload">
+                                    <span class="form-h">Picture 2 (optional)</span>
+                                    <div id="addDrop2" class="drop-zone"><p>Drop or tap to add</p><input type="file" id="addImage2" accept="image/*"></div>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" id="addEmployeeButton" class="btn btn-primary">Add employee</button>
+                                <button type="button" id="clearAddButton" class="btn">Clear</button>
+                            </div>
+                        </form>
+                    </details>
+
+                    <!-- SHOW / HIDE employees -->
+                    <details id="activeManager" class="card fold active-manager admin-only" data-view="people">
+                        <summary id="activeManagerSummary">Show / hide employees</summary>
+                        <div class="fold-body">
+                            <p class="field-hint">Uncheck an employee to hide them from the drop-down lists. Their pay history is kept and still counts in "All Employees" reports.</p>
+                            <label class="check checkbox-label" for="showInactiveToggle">
+                                <input type="checkbox" id="showInactiveToggle"> Show inactive employees in the drop-down lists too
+                            </label>
+                            <input type="text" id="activeEmployeeFilter" placeholder="Search names…">
+                            <div id="activeEmployeeList" class="active-employee-list"></div>
+                            <button type="button" id="markAllActiveButton" class="btn btn-sm">Mark all active</button>
+                        </div>
+                    </details>
                 </div>
             </section>
 
@@ -385,6 +430,7 @@
 <script src="firebase-config.js?v=3"></script>
 <script src="cloud-sync.js?v=3"></script>
 <script src="js/paystubs.js?v=3"></script>
+<script src="js/employees.js?v=3"></script>
 <script src="js/shell.js?v=3"></script>
 </body>
 </html>

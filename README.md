@@ -7,7 +7,7 @@ Setup and update steps: **"Salary Calculator – Cloud Sync Setup Guide"** (Part
 ## Sections
 - **Payroll** — pick an employee, enter the week's hours, Calculate. The pay details and the pay stub appear right away.
 - **Pay stubs** — every saved pay entry has a pay stub with year-to-date totals. Pick a week (or all weeks) and an employee, then **Print**, save a **PDF**, or **Email** one or many at once. The list shows which stubs were already emailed.
-- **Employees** — pay history (tap a week to open its stub), contact details, pictures, add / update / hide employees.
+- **Employees** — pick an employee: pay history (tap a week to open its stub), then **Edit employee** (fold-out, renaming moves their pay history too), **Add new employee** (fold-out) and **Show / hide employees**.
 - **Reports** — accounting totals and year-to-date totals with a chart.
 - **Settings** — cloud sync, email, program logins, backups, Excel export, install the app.
 
@@ -23,6 +23,7 @@ index.html                 layout (pages, menus, windows)
 css/app.css                design
 js/shell.js                pages, menus, results panel, install, offline
 js/paystubs.js             pay stubs: screen, print, PDF, Gmail, Pay stubs page
+js/employees.js            Employees page: edit (with safe rename) and add new
 script.js                  calculations, employees, reports, backup (unchanged logic)
 extras.js / extras.css     r1 layout, voice input, encrypted backups, first-time setup
 cloud-sync.js / .css       Firebase cloud sync
