@@ -1,14 +1,14 @@
 /* Service worker: lets the app open offline and be installed on phones and computers.
    Network first: online you always get the newest files; offline the last copy is used.
    Payroll data is never stored here (it stays in the browser's database and in your cloud). */
-const CACHE = 'lacasa-payroll-v4';
+const CACHE = 'lacasa-payroll-v5';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './extras.css', './cloud-sync.css',
   './script.js', './extras.js', './cloud-sync.js', './firebase-config.js', './js/paystubs.js', './js/employees.js', './js/shell.js',
   './lib/xlsx.full.min.js', './lib/chart.umd.js', './lib/jspdf.umd.min.js',
   './lib/firebase/firebase-app-compat.js', './lib/firebase/firebase-auth-compat.js', './lib/firebase/firebase-firestore-compat.js',
   './fonts/marcellus.woff2', './fonts/source-sans-3-400-normal.woff2', './fonts/source-sans-3-600-normal.woff2', './fonts/source-sans-3-700-normal.woff2',
-  './icons/logo-mark.png', './icons/logo-cut.png', './icons/stub-logo.jpg', './icons/favicon-64.png', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './icons/logo-mark.png', './icons/logo-menu.gif', './icons/logo-stub.gif', './icons/logo-cut.png', './icons/stub-logo.jpg', './icons/favicon-64.png', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './P15.pdf'
 ];
 self.addEventListener('install', (e) => {
