@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=4">
+    <link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 <div class="app" id="app">
@@ -115,21 +115,37 @@
             <!-- ================= PAY STUBS ================= -->
             <section class="page" id="page-stubs" data-page="stubs">
                 <div class="page-head">
-                    <div><h2 class="page-title">Pay stubs</h2><p class="muted">Every saved pay entry has a pay stub. View, print, save as PDF or email it to the employee.</p></div>
+                    <div><h2 class="page-title">Pay stubs</h2><p class="muted">View, print, save as PDF or email pay stubs. For a date range or a year, choose <b>One statement per employee</b> to combine all their pay into one summary.</p></div>
                 </div>
                 <div class="card">
                     <div class="filters">
-                        <div class="seg" id="stubScope" role="tablist">
+                        <div class="seg" id="stubScope" role="tablist" aria-label="Period">
                             <button type="button" data-scope="week" class="on">One week</button>
-                            <button type="button" data-scope="all">All weeks</button>
+                            <button type="button" data-scope="range">Date range</button>
+                            <button type="button" data-scope="year">Year</button>
+                            <button type="button" data-scope="all">All</button>
                         </div>
                         <div class="week-pick" id="stubWeekWrap">
                             <button type="button" class="btn-icon" id="stubPrevWeek" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
                             <input type="date" id="stubWeek" aria-label="Week start (Monday)">
                             <button type="button" class="btn-icon" id="stubNextWeek" aria-label="Next week"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
                         </div>
+                        <div class="range-pick" id="stubRangeWrap" hidden>
+                            <input type="date" id="stubFrom" aria-label="From">
+                            <span class="muted">to</span>
+                            <input type="date" id="stubTo" aria-label="To">
+                        </div>
+                        <select id="stubYear" aria-label="Year" hidden></select>
                         <select id="stubEmployee" aria-label="Employee"><option value="">All employees</option></select>
                     </div>
+                    <div class="mode-row" id="stubModeRow" hidden>
+                        <span class="mode-label">Show</span>
+                        <div class="seg" id="stubMode" role="tablist" aria-label="Show">
+                            <button type="button" data-mode="each" class="on">Each pay stub</button>
+                            <button type="button" data-mode="summary">One statement per employee</button>
+                        </div>
+                    </div>
+                    <p class="field-hint period-note" id="stubPeriodNote"></p>
                     <div class="bulkbar" id="stubBulk">
                         <label class="check"><input type="checkbox" id="stubAll"> <span id="stubCount">Select all</span></label>
                         <div class="btn-row">
@@ -140,7 +156,7 @@
                     </div>
                     <div class="table-wrap">
                         <table class="table" id="stubsTable">
-                            <thead><tr><th class="w-check"></th><th>Employee</th><th>Week of</th><th class="num">Hours</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net pay</th><th>Emailed</th><th></th></tr></thead>
+                            <thead id="stubsHead"></thead>
                             <tbody id="stubsBody"></tbody>
                         </table>
                     </div>
@@ -160,7 +176,7 @@
                         <select id="employeeSelector"><option value="">Select an employee</option></select>
                         <div class="table-wrap table-responsive">
                             <table id="weeklyInfoTable" class="table">
-                                <thead><tr><th>Week of</th><th class="num">Regular hrs</th><th class="num">Overtime hrs</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net pay</th><th>Supplemental</th></tr></thead>
+                                <thead><tr><th>Week of</th><th class="num">Reg. hrs</th><th class="num">OT hrs</th><th class="num">Vac. hrs</th><th class="num">OT pay</th><th class="num">Bonus</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net pay</th></tr></thead>
                                 <tbody id="weeklyInfoBody"></tbody>
                             </table>
                         </div>
@@ -272,43 +288,44 @@
             <!-- ================= REPORTS ================= -->
             <section class="page" id="page-reports" data-page="reports">
                 <div class="page-head">
-                    <div><h2 class="page-title">Reports</h2><p class="muted">Totals for accounting and taxes, and year-to-date pay by employee.</p></div>
+                    <div><h2 class="page-title">Reports</h2><p class="muted">Accounting totals for taxes, and a breakdown of gross pay, net pay, every deduction and overtime.</p></div>
                 </div>
-                <div class="grid-2">
+                <div class="report-stack">
                     <div class="accounting-section">
                         <div class="card accounting-totals-card">
                             <div class="card-head"><h3>Accounting totals</h3></div>
-                            <select id="accountingEmployeeSelector">
-                                <option value="">Select an employee</option>
-                                <option value="all">All Employees</option>
-                            </select>
-                            <div class="date-range-picker row2">
+                            <div class="report-filters">
+                                <label class="field"><span>Employee</span>
+                                    <select id="accountingEmployeeSelector">
+                                        <option value="">Select an employee</option>
+                                        <option value="all">All Employees</option>
+                                    </select>
+                                </label>
                                 <label class="field"><span>From</span><input type="date" id="startDate"></label>
                                 <label class="field"><span>To</span><input type="date" id="endDate"></label>
-                            </div>
-                            <div class="btn-row">
-                                <button id="calculateAccountingTotals" class="btn btn-primary" type="button">Calculate totals</button>
-                                <button id="exportAccountingTotals" class="btn" type="button">Export to Excel</button>
+                                <div class="btn-row">
+                                    <button id="calculateAccountingTotals" class="btn btn-primary" type="button">Calculate</button>
+                                    <button id="accountingPdfButton" class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"/></svg>PDF</button>
+                                    <button id="exportAccountingTotals" class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel</button>
+                                </div>
                             </div>
                             <div id="accountingTotals" class="totals-box"></div>
                         </div>
                     </div>
                     <div class="ytd-section card">
-                        <div class="card-head"><h3>Year-to-date totals</h3></div>
-                        <select id="ytdEmployeeSelector">
-                            <option value="">Select an employee</option>
-                            <option value="all">All Employees</option>
-                        </select>
-                        <div class="date-range-picker row2">
-                            <label class="field"><span>From</span><input type="date" id="ytdStartDate"></label>
+                        <div class="card-head"><h3>Pay breakdown</h3></div>
+                        <div class="report-filters">
+                            <label class="field"><span>Employee</span>
+                                <select id="ytdEmployeeSelector">
+                                    <option value="">Select an employee</option>
+                                    <option value="all">All Employees</option>
+                                </select>
+                            </label>
+                            <label class="field"><span>From (week start)</span><input type="date" id="ytdStartDate"></label>
                             <label class="field"><span>To</span><input type="date" id="ytdEndDate"></label>
+                            <div class="btn-row"><button id="filterYtdButton" class="btn btn-primary" type="button">Show</button></div>
                         </div>
-                        <div class="btn-row">
-                            <button id="filterYtdButton" class="btn" type="button">Apply dates</button>
-                            <button id="downloadYTDGraph" class="btn" type="button">Download graph</button>
-                        </div>
-                        <div id="ytdTotals"></div>
-                        <div class="chart-box"><canvas id="ytdGraph"></canvas></div>
+                        <div id="ytdTotals" class="breakdown"></div>
                     </div>
                 </div>
             </section>
@@ -429,8 +446,9 @@
 <script src="lib/firebase/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=3"></script>
 <script src="cloud-sync.js?v=3"></script>
-<script src="js/paystubs.js?v=3"></script>
+<script src="js/paystubs.js?v=6"></script>
 <script src="js/employees.js?v=3"></script>
-<script src="js/shell.js?v=3"></script>
+<script src="js/reports.js?v=6"></script>
+<script src="js/shell.js?v=6"></script>
 </body>
 </html>
