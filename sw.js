@@ -1,10 +1,10 @@
 /* Service worker: lets the app open offline and be installed on phones and computers.
    Network first: online you always get the newest files; offline the last copy is used.
    Payroll data is never stored here (it stays in the browser's database and in your cloud). */
-const CACHE = 'lacasa-payroll-v12';
+const CACHE = 'lacasa-payroll-v13';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './extras.css', './cloud-sync.css',
-  './script.js', './extras.js', './cloud-sync.js', './firebase-config.js', './js/paystubs.js', './js/employees.js', './js/reports.js', './js/shared.js', './js/w2.js', './js/taxes.js', './js/vacation.js', './js/home.js', './js/festive.js', './js/sortable.js', './js/ui.js', './js/i18n-es.js', './js/i18n.js', './js/shell.js',
+  './script.js', './extras.js', './cloud-sync.js', './firebase-config.js', './js/paystubs.js', './js/employees.js', './js/reports.js', './js/shared.js', './js/w2.js', './js/taxes.js', './js/vacation.js', './js/home.js', './js/festive.js', './js/sortable.js', './js/ui.js', './js/i18n-es.js', './js/i18n.js', './js/resize.js', './js/shell.js',
   './lib/xlsx.full.min.js', './lib/chart.umd.js', './lib/jspdf.umd.min.js',
   './lib/firebase/firebase-app-compat.js', './lib/firebase/firebase-auth-compat.js', './lib/firebase/firebase-firestore-compat.js',
   './fonts/marcellus.woff2', './fonts/source-sans-3-400-normal.woff2', './fonts/source-sans-3-600-normal.woff2', './fonts/source-sans-3-700-normal.woff2',

@@ -31,7 +31,7 @@
     </style>
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=11">
+    <link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><picture><source srcset="icons/logo-mark.png" media="(prefers-reduced-motion: reduce)"><img src="icons/logo-stub.gif" alt=""></picture><b>La Casa De Los Trucos</b><small>Payroll</small><i></i></div>
@@ -218,7 +218,7 @@
                     <div id="vacationCard" class="card vac-card" hidden></div>
 
                     <!-- EDIT the employee picked above -->
-                    <details class="card fold employee-card" id="editEmployeeFold">
+                    <details class="card fold employee-card" id="editEmployeeFold" open>
                         <summary><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg><span id="editFoldTitle">Edit employee</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
                         <p class="field-hint" id="editEmptyHint">Pick an employee in Pay history above, then edit their information here.</p>
                         <form id="employeeForm" class="form fold-body">
@@ -263,7 +263,7 @@
                     </details>
 
                     <!-- ADD a new employee -->
-                    <details class="card fold admin-only" id="addEmployeeFold" data-view="people">
+                    <details class="card fold admin-only" id="addEmployeeFold" data-view="people" open>
                         <summary><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg><span>Add new employee</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
                         <form id="addEmployeeForm" class="form fold-body" autocomplete="off">
                             <label class="field"><span>Name</span><input type="text" id="addName" required></label>
@@ -301,7 +301,7 @@
                     </details>
 
                     <!-- SHOW / HIDE employees -->
-                    <details id="activeManager" class="card fold active-manager admin-only" data-view="people">
+                    <details id="activeManager" class="card fold active-manager admin-only" data-view="people" open>
                         <summary id="activeManagerSummary">Show / hide employees</summary>
                         <div class="fold-body">
                             <p class="field-hint">Uncheck an employee to hide them from the drop-down lists. Their pay history is kept and still counts in "All Employees" reports.</p>
@@ -446,7 +446,7 @@
                     </div>
                 </details>
 
-                <details class="card fold w2-guide" id="w2GuidePaper">
+                <details class="card fold w2-guide" id="w2GuidePaper" open>
                     <summary><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg><span>Or file Copy A on paper (official red forms)</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
                     <div class="fold-body">
                         <p class="chip warn">Copy A can't be printed from this app or from irs.gov.</p>
@@ -624,17 +624,18 @@
 <script src="js/shared.js?v=1"></script>
 <script src="cloud-sync.js?v=4"></script>
 <script src="js/paystubs.js?v=8"></script>
-<script src="js/employees.js?v=3"></script>
+<script src="js/employees.js?v=4"></script>
 <script src="js/reports.js?v=6"></script>
 <script src="js/w2.js?v=5"></script>
-<script src="js/taxes.js?v=3"></script>
+<script src="js/taxes.js?v=4"></script>
 <script src="js/vacation.js?v=1"></script>
 <script src="js/home.js?v=1"></script>
 <script src="js/festive.js?v=1"></script>
 <script src="js/sortable.js?v=2"></script>
-<script src="js/ui.js?v=1"></script>
-<script src="js/i18n-es.js?v=3"></script>
+<script src="js/ui.js?v=2"></script>
+<script src="js/i18n-es.js?v=4"></script>
 <script src="js/i18n.js?v=1"></script>
+<script src="js/resize.js?v=1"></script>
 <script src="js/shell.js?v=9"></script>
 </body>
 </html>
