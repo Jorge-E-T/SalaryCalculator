@@ -71,9 +71,12 @@ function renderAppearance() {
             <label class="check"><input type="checkbox" id="apFestive" ${f ? 'checked' : ''}> <span>Season and holiday animations</span></label>
             ${F ? `<small class="field-hint">${h(T('Now showing:'))} <span data-noi18n>${h(F.seasonName)} · ${h(F.holiday.name)} ${F.holiday.emoji}</span></small>` : ''}
         </div>
+        <div class="field"><span>Containers</span><div><button type="button" class="btn btn-sm" id="apResetSizes">Reset container sizes</button></div>
+            <small class="field-hint">Drag the grip in a container's bottom-right corner to make it taller or shorter. Double-click the grip to reset one.</small></div>
         <p class="field-hint">These choices are saved on this device.</p>`;
     card.querySelector('#apTheme').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setTheme(b.dataset.v); };
     card.querySelector('#apLang').onclick = e => { const b = e.target.closest('[data-v]'); if (b && window.I18N) { window.I18N.set(b.dataset.v); renderAppearance(); } };
+    card.querySelector('#apResetSizes').onclick = () => { if (window.Resize) window.Resize.resetAll(); if (typeof showToast === 'function') showToast(T('All containers are back to their normal size.'), 'success'); };
     card.querySelector('#apFestive').onchange = e => { if (window.Festive) window.Festive.setOn(e.target.checked); renderAppearance(); };
 }
 

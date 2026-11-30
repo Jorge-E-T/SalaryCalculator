@@ -849,5 +849,11 @@ window.I18N_ES = {
 "Friday": "viernes",
 "; wages paid Saturday–Tuesday (your Monday paydays) are due the next": "; los pagados de sábado a martes (sus pagos de lunes) vencen el próximo",
 ". The Calendar tab lists each one.": ". La pestaña Calendario muestra cada uno.",
-"The IRS tells you your deposit schedule each year (based on your {0} taxes in the lookback period: {1} or less = monthly, more = semiweekly). New Florida employers pay {2}% for their first {3} quarters. Your own rate is on the yearly rate notice (Form RT-{4}) from the Florida Department of Revenue.": "El IRS le indica su calendario de depósitos cada año (según sus impuestos del {0} en el período de referencia: {1} o menos = mensual, más = semisemanal). Los empleadores nuevos en Florida pagan {2}% durante sus primeros {3} trimestres. Su tasa está en el aviso anual (Formulario RT-{4}) del Departamento de Ingresos de Florida."
+"The IRS tells you your deposit schedule each year (based on your {0} taxes in the lookback period: {1} or less = monthly, more = semiweekly). New Florida employers pay {2}% for their first {3} quarters. Your own rate is on the yearly rate notice (Form RT-{4}) from the Florida Department of Revenue.": "El IRS le indica su calendario de depósitos cada año (según sus impuestos del {0} en el período de referencia: {1} o menos = mensual, más = semisemanal). Los empleadores nuevos en Florida pagan {2}% durante sus primeros {3} trimestres. Su tasa está en el aviso anual (Formulario RT-{4}) del Departamento de Ingresos de Florida.",
+"Containers": "Contenedores",
+"Reset container sizes": "Restablecer tamaños",
+"Drag the grip in a container's bottom-right corner to make it taller or shorter. Double-click the grip to reset one.": "Arrastre la esquina inferior derecha de un contenedor para hacerlo más alto o más bajo. Haga doble clic en la esquina para restablecerlo.",
+"All containers are back to their normal size.": "Todos los contenedores volvieron a su tamaño normal.",
+"Drag to resize": "Arrastre para cambiar el tamaño",
+"Drag to resize · double-click to reset": "Arrastre para cambiar el tamaño · doble clic para restablecer"
 };

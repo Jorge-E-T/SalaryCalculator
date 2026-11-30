@@ -394,7 +394,7 @@ async function renderCalendar() {
             ${overdue.length ? `<h4 class="dl-month bad">Overdue</h4><ul class="dl-list">${overdue.map(item).join('')}</ul>` : ''}
             ${group(upcoming) || '<p class="muted">Nothing due. 🎉</p>'}
         </div>
-        ${done.length ? `<details class="card fold"><summary><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>Done (${done.length})</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fold-body"><ul class="dl-list">${done.map(item).join('')}</ul></div></details>` : ''}
+        ${done.length ? `<details class="card fold" open><summary><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>Done (${done.length})</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fold-body"><ul class="dl-list">${done.map(item).join('')}</ul></div></details>` : ''}
         <div class="card tax-track"><label class="field"><span>Track deadlines from</span><input type="date" id="taxTrackFrom" value="${h(S().get('taxTrackFrom') || '')}"></label>
             <p class="field-hint">Deadlines before this date are not listed (you handled them before using this calendar). Due dates already move past weekends and federal holidays. Amounts are estimates from your payroll entries; check them before you pay.</p></div>`;
     wireDone(box);

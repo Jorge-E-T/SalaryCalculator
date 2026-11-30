@@ -76,7 +76,7 @@ function fillEditForm(name) {
     $('editEmptyHint').hidden = !!emp;
     form.hidden = !emp;
     $('renameHint').hidden = true;
-    if (!emp) { if (fold) fold.open = false; }
+    if (!emp) { /* keep the container open: it shows "pick an employee" */ }
     else {
         $('newName').value = emp.name;
         $('maritalStatus').value = emp.maritalStatus || '';
@@ -198,7 +198,6 @@ async function addNew() {
         saveEmployees(list);
         refreshEmployeeDropdowns();
         clearAdd();
-        $('addEmployeeFold').open = false;
         $('employeeSelector').value = data.name;
         await window.displayWeeklyInfo();
         fillEditForm(data.name);
