@@ -914,3 +914,17 @@ html.dark .stub a { color: #3E2A46; }
 .biz-card .form-h { margin-top: 8px; }
 @keyframes flashCard { 0%, 100% { box-shadow: var(--shadow); } 30% { box-shadow: 0 0 0 3px var(--pumpkin); } }
 .card.flash { animation: flashCard 1.6s ease; }
+
+/* ---------- resizable containers ---------- */
+main .card { position: relative; }
+.card.rz-sized { overflow: auto; }
+details.fold.rz-sized:not([open]) { height: auto !important; }
+.rz-grip { position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; z-index: 3; cursor: ns-resize; touch-action: none; border-radius: 4px; opacity: .35; transition: opacity .15s, background-color .15s;
+    background: linear-gradient(135deg, transparent 0 45%, var(--muted) 45% 52%, transparent 52% 64%, var(--muted) 64% 71%, transparent 71% 83%, var(--muted) 83% 90%, transparent 90%); }
+.card:hover > .rz-grip, .rz-grip:focus-visible { opacity: .85; }
+.rz-grip:hover, body.rz-dragging .rz-grip { opacity: 1; background-color: var(--pumpkin-soft); }
+.card.rz-sized > .rz-grip { position: sticky; display: block; bottom: 2px; margin: 0 -17px -16px auto; }
+details.fold.rz-sized > .rz-grip { margin: 0 3px 2px auto; }
+body.rz-dragging, body.rz-dragging * { cursor: ns-resize !important; user-select: none !important; }
+@media (hover: none) { .rz-grip { opacity: .6; width: 24px; height: 24px; } }
+@media print { .rz-grip { display: none !important; } .card.rz-sized { height: auto !important; overflow: visible !important; } }
