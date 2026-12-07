@@ -1099,6 +1099,7 @@ async function calculatePay() {
             isVacationPay,
             maritalStatus,
             dependents,
+            paidBy: window.PaidBy ? window.PaidBy.fromForm(name) : null,   // direct deposit / check / cash
             savedAt: new Date().toISOString()
         };
 

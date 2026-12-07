@@ -31,7 +31,7 @@
     </style>
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=12">
+    <link rel="stylesheet" href="css/app.css?v=14">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><picture><source srcset="icons/logo-mark.png" media="(prefers-reduced-motion: reduce)"><img src="icons/logo-stub.gif" alt=""></picture><b>La Casa De Los Trucos</b><small>Payroll</small><i></i></div>
@@ -130,6 +130,15 @@
                             <label class="check checkbox-label" for="isVacationPay">
                                 <input type="checkbox" id="isVacationPay"> Vacation pay
                             </label>
+                            <div class="row2 paid-row">
+                                <label class="field"><span>Paid by</span>
+                                    <select id="paidMethod">
+                                        <option value="direct">Direct deposit</option>
+                                        <option value="check">Paper check</option>
+                                        <option value="cash">Cash</option>
+                                    </select></label>
+                                <label class="field" id="checkNumberWrap" hidden><span>Check number (optional)</span><input type="text" id="checkNumber" inputmode="numeric" autocomplete="off"></label>
+                            </div>
                             <div class="form-actions">
                                 <button type="button" id="calculateButton" class="btn btn-primary">📠 Calculate</button>
                                 <button type="button" id="togglePDFButton" class="btn">📑 Open P15 PDF</button>
@@ -205,7 +214,7 @@
                         <select id="employeeSelector"><option value="">Select an employee</option></select>
                         <div class="table-wrap table-responsive">
                             <table id="weeklyInfoTable" class="table">
-                                <thead><tr><th>Week of</th><th class="num">Reg. hrs</th><th class="num">OT hrs</th><th class="num">Vac. hrs</th><th class="num">OT pay</th><th class="num">Bonus</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net pay</th></tr></thead>
+                                <thead><tr><th>Week of</th><th class="num">Reg. hrs</th><th class="num">OT hrs</th><th class="num">Vac. hrs</th><th class="num">OT pay</th><th class="num">Bonus</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net pay</th><th>Paid by</th></tr></thead>
                                 <tbody id="weeklyInfoBody"></tbody>
                             </table>
                         </div>
@@ -240,6 +249,28 @@
                                 <label class="field"><span>Social Security number</span><input type="text" id="ssn" required autocomplete="off"></label>
                             </div>
                             <label class="field"><span>Address</span><input type="text" id="address" required></label>
+                            <fieldset class="dd-box" id="ddBox">
+                                <legend><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>Direct deposit</legend>
+                                <div class="row2">
+                                    <label class="field"><span>How this employee is paid</span>
+                                        <select id="ddMethod">
+                                            <option value="check">Paper check</option>
+                                            <option value="direct">Direct deposit</option>
+                                        </select></label>
+                                    <label class="field dd-only"><span>Bank name</span><input type="text" id="ddBank" autocomplete="off" placeholder="e.g. Bank of America"></label>
+                                </div>
+                                <div class="row3 dd-only">
+                                    <label class="field"><span>Account type</span>
+                                        <select id="ddType"><option value="checking">Checking</option><option value="savings">Savings</option></select></label>
+                                    <label class="field"><span>Routing number (9 digits)</span><input type="text" id="ddRouting" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="123456789"></label>
+                                    <label class="field"><span>Account number</span><span class="secret-wrap"><input type="text" class="secret" id="ddAccount" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"><button type="button" class="btn-icon secret-eye" data-reveal="ddAccount,ddAccount2" title="Show / hide" aria-label="Show or hide the account number"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+                                </div>
+                                <div class="row3 dd-only">
+                                    <span></span><span class="field-hint dd-check" id="ddRoutingCheck"></span>
+                                    <label class="field"><span>Type the account number again</span><input type="text" class="secret" id="ddAccount2" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"></label>
+                                </div>
+                                <small class="field-hint dd-only">The routing and account numbers are at the bottom of a check, or on a direct deposit form from the employee's bank. Only admins can see them.</small>
+                            </fieldset>
                             <label class="check checkbox-label" for="employeeActive">
                                 <input type="checkbox" id="employeeActive" checked> Active (show in employee lists)
                             </label>
@@ -283,6 +314,28 @@
                                 <label class="field"><span>Social Security number</span><input type="text" id="addSsn" required></label>
                             </div>
                             <label class="field"><span>Address</span><input type="text" id="addAddress" required></label>
+                            <fieldset class="dd-box" id="addDdBox">
+                                <legend><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>Direct deposit</legend>
+                                <div class="row2">
+                                    <label class="field"><span>How this employee is paid</span>
+                                        <select id="addDdMethod">
+                                            <option value="check">Paper check</option>
+                                            <option value="direct">Direct deposit</option>
+                                        </select></label>
+                                    <label class="field dd-only"><span>Bank name</span><input type="text" id="addDdBank" autocomplete="off" placeholder="e.g. Bank of America"></label>
+                                </div>
+                                <div class="row3 dd-only">
+                                    <label class="field"><span>Account type</span>
+                                        <select id="addDdType"><option value="checking">Checking</option><option value="savings">Savings</option></select></label>
+                                    <label class="field"><span>Routing number (9 digits)</span><input type="text" id="addDdRouting" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="123456789"></label>
+                                    <label class="field"><span>Account number</span><span class="secret-wrap"><input type="text" class="secret" id="addDdAccount" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"><button type="button" class="btn-icon secret-eye" data-reveal="addDdAccount,addDdAccount2" title="Show / hide" aria-label="Show or hide the account number"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+                                </div>
+                                <div class="row3 dd-only">
+                                    <span></span><span class="field-hint dd-check" id="addDdRoutingCheck"></span>
+                                    <label class="field"><span>Type the account number again</span><input type="text" class="secret" id="addDdAccount2" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"></label>
+                                </div>
+                                <small class="field-hint dd-only">The routing and account numbers are at the bottom of a check, or on a direct deposit form from the employee's bank. Only admins can see them.</small>
+                            </fieldset>
                             <div class="image-upload-container">
                                 <div class="image-upload">
                                     <span class="form-h">Picture 1 (optional)</span>
@@ -615,7 +668,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/chart.umd.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script src="script.js?v=3"></script>
+<script src="script.js?v=4"></script>
 <script src="extras.js?v=3"></script>
 <script src="lib/firebase/firebase-app-compat.js"></script>
 <script src="lib/firebase/firebase-auth-compat.js"></script>
@@ -623,9 +676,10 @@
 <script src="firebase-config.js?v=3"></script>
 <script src="js/shared.js?v=1"></script>
 <script src="cloud-sync.js?v=4"></script>
-<script src="js/paystubs.js?v=8"></script>
-<script src="js/employees.js?v=4"></script>
-<script src="js/reports.js?v=6"></script>
+<script src="js/paystubs.js?v=10"></script>
+<script src="js/employees.js?v=5"></script>
+<script src="js/reports.js?v=8"></script>
+<script src="js/paidby.js?v=1"></script>
 <script src="js/w2.js?v=5"></script>
 <script src="js/taxes.js?v=4"></script>
 <script src="js/vacation.js?v=1"></script>
@@ -633,8 +687,8 @@
 <script src="js/festive.js?v=1"></script>
 <script src="js/sortable.js?v=2"></script>
 <script src="js/ui.js?v=2"></script>
-<script src="js/i18n-es.js?v=4"></script>
-<script src="js/i18n.js?v=1"></script>
+<script src="js/i18n-es.js?v=6"></script>
+<script src="js/i18n.js?v=2"></script>
 <script src="js/resize.js?v=1"></script>
 <script src="js/shell.js?v=9"></script>
 </body>
