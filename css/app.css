@@ -928,3 +928,24 @@ details.fold.rz-sized > .rz-grip { margin: 0 3px 2px auto; }
 body.rz-dragging, body.rz-dragging * { cursor: ns-resize !important; user-select: none !important; }
 @media (hover: none) { .rz-grip { opacity: .6; width: 24px; height: 24px; } }
 @media print { .rz-grip { display: none !important; } .card.rz-sized { height: auto !important; overflow: visible !important; } }
+
+/* ---------- direct deposit ---------- */
+.dd-box { border: 1px solid var(--line); border-radius: 10px; padding: 6px 16px 14px; margin: 6px 0 4px; background: var(--sunk); min-width: 0; }
+.dd-box.on { background: color-mix(in srgb, var(--green-soft) 55%, var(--card)); border-color: color-mix(in srgb, var(--green) 30%, var(--line)); }
+.dd-box legend { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; font-weight: 700; font-size: 14px; }
+.dd-box legend svg { width: 18px; height: 18px; color: var(--green); }
+.dd-box .row2, .dd-box .row3 { margin-top: 8px; }
+.dd-check { align-self: end; padding-bottom: 10px; font-weight: 700; }
+.dd-check.ok { color: var(--green); }
+.dd-check.bad { color: var(--wine); }
+.secret-wrap { position: relative; display: block; }
+.secret-wrap input { padding-right: 42px; width: 100%; }
+.secret-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; }
+.secret:not(.shown) { -webkit-text-security: disc; text-security: disc; font-family: var(--f-body); letter-spacing: .08em; }
+@media (max-width: 640px) { .dd-box .row3 > span:empty { display: none; } }
+.paid-row { margin-top: 6px; }
+.paid-cell { white-space: nowrap; font-size: 13px; }
+.paid-edit { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+.paid-edit label { display: inline-flex; align-items: center; gap: 6px; }
+.paid-edit select, .paid-edit input { min-height: 32px; padding: 4px 8px; font-size: 13px; width: auto; }
+.paid-edit input { width: 90px; }
