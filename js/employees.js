@@ -40,6 +40,67 @@ const zoneImage = zoneId => { const img = document.querySelector(`#${zoneId} img
 window.resetImageDropZones = function () { resetZone('dropZone1', 'image1'); resetZone('dropZone2', 'image2'); };
 
 /* ---------------------------------------------------------------------
+   Direct deposit
+   --------------------------------------------------------------------- */
+const digits = v => String(v || '').replace(/\D/g, '');
+// ABA routing numbers have a built-in check digit
+function routingValid(r) {
+    const d = digits(r);
+    if (d.length !== 9) return false;
+    const n = d.split('').map(Number);
+    return (3 * (n[0] + n[3] + n[6]) + 7 * (n[1] + n[4] + n[7]) + (n[2] + n[5] + n[8])) % 10 === 0;
+}
+const last4 = v => { const d = digits(v); return d ? '····' + d.slice(-4) : ''; };
+function ddLabel(emp) {
+    const dd = emp && emp.directDeposit;
+    if (!dd || dd.method !== 'direct') return dd && dd.method === 'check' ? 'Paper check' : '';
+    return `Direct deposit · ${dd.bank || 'bank'} ${last4(dd.account)}${dd.type === 'savings' ? ' (savings)' : ''}`;
+}
+function readDD(px) {
+    const v = id => ($(px + id).value || '').trim();
+    const method = $(px + 'Method').value;
+    if (method !== 'direct') return { dd: { method: 'check' }, error: '' };
+    const dd = { method: 'direct', bank: v('Bank'), type: $(px + 'Type').value, routing: digits(v('Routing')), account: digits(v('Account')) };
+    const again = digits(v('Account2'));
+    let error = '';
+    if (!dd.bank) error = 'Please fill in the bank name.';
+    else if (!routingValid(dd.routing)) error = 'The routing number is not valid. It has 9 digits; check it against a check or the bank\'s direct deposit form.';
+    else if (dd.account.length < 4 || dd.account.length > 17) error = 'The account number should have 4 to 17 digits.';
+    else if (again !== dd.account) error = 'The two account numbers are not the same. Type the account number again.';
+    return { dd, error };
+}
+function fillDD(px, dd) {
+    dd = dd || {};
+    $(px + 'Method').value = dd.method === 'direct' ? 'direct' : 'check';
+    $(px + 'Bank').value = dd.bank || '';
+    $(px + 'Type').value = dd.type === 'savings' ? 'savings' : 'checking';
+    $(px + 'Routing').value = dd.routing || '';
+    $(px + 'Account').value = dd.account || '';
+    $(px + 'Account2').value = dd.account || '';
+    syncDD(px);
+}
+function syncDD(px) {
+    const box = $(px + 'Box');
+    if (!box) return;
+    const on = $(px + 'Method').value === 'direct';
+    box.classList.toggle('on', on);
+    box.querySelectorAll('.dd-only').forEach(el => { el.hidden = !on; });
+    const r = digits($(px + 'Routing').value), out = $(px + 'RoutingCheck');
+    out.textContent = !r ? '' : r.length < 9 ? `${r.length} of 9 digits` : routingValid(r) ? '✓ Valid routing number' : '✗ Not a valid routing number';
+    out.className = 'field-hint dd-check ' + (!r || r.length < 9 ? '' : routingValid(r) ? 'ok' : 'bad');
+    box.querySelectorAll('.secret').forEach(i => i.classList.toggle('shown', box.dataset.reveal === '1'));
+}
+function wireDD(px) {
+    const box = $(px + 'Box');
+    if (!box) return;
+    ['Method', 'Routing'].forEach(k => { $(px + k).addEventListener('input', () => syncDD(px)); $(px + k).addEventListener('change', () => syncDD(px)); });
+    ['Routing', 'Account', 'Account2'].forEach(k => $(px + k).addEventListener('input', e => { const d = digits(e.target.value); if (d !== e.target.value) e.target.value = d; }));
+    box.querySelector('.secret-eye').addEventListener('click', () => { box.dataset.reveal = box.dataset.reveal === '1' ? '0' : '1'; syncDD(px); });
+    syncDD(px);
+}
+window.DirectDeposit = { routingValid, last4, label: ddLabel };
+
+/* ---------------------------------------------------------------------
    Reading a form
    --------------------------------------------------------------------- */
 function readForm(ids) {
@@ -58,10 +119,15 @@ function readForm(ids) {
     if (!data.ssn) missing.push('Social Security number');
     let error = missing.length ? `Please fill in: ${missing.join(', ')}.` : '';
     if (!error && data.email && !EMAIL_RE.test(data.email)) error = 'The email address looks wrong.';
+    if (ids.dd) {
+        const r = readDD(ids.dd);
+        if (!error) error = r.error;
+        data.directDeposit = { ...r.dd, updatedAt: new Date().toISOString() };
+    }
     return { data, error };
 }
-const EDIT_IDS = { name: 'newName', marital: 'maritalStatus', dependents: 'dependents', phone: 'phone', address: 'address', email: 'email', ssn: 'ssn' };
-const ADD_IDS = { name: 'addName', marital: 'addMarital', dependents: 'addDependents', phone: 'addPhone', address: 'addAddress', email: 'addEmail', ssn: 'addSsn' };
+const EDIT_IDS = { name: 'newName', marital: 'maritalStatus', dependents: 'dependents', phone: 'phone', address: 'address', email: 'email', ssn: 'ssn', dd: 'dd' };
+const ADD_IDS = { name: 'addName', marital: 'addMarital', dependents: 'addDependents', phone: 'addPhone', address: 'addAddress', email: 'addEmail', ssn: 'addSsn', dd: 'addDd' };
 
 /* ---------------------------------------------------------------------
    EDIT
@@ -86,6 +152,8 @@ function fillEditForm(name) {
         $('email').value = emp.email || '';
         $('ssn').value = emp.ssn || '';
         $('employeeActive').checked = isActive(emp);
+        $('ddBox').dataset.reveal = '0';
+        fillDD('dd', emp.directDeposit);
     }
     window.resetImageDropZones();
     const btn = $('editEmployeeBtn');
@@ -136,7 +204,10 @@ async function saveEdit() {
         }
         const fresh = getEmployees();
         const i = fresh.findIndex(e => e.name === oldName);
-        const updated = { ...(i > -1 ? fresh[i] : {}), ...data, active: $('employeeActive').checked };
+        const before = i > -1 ? fresh[i] : {};
+        const same = JSON.stringify({ ...(before.directDeposit || {}), updatedAt: 0 }) === JSON.stringify({ ...data.directDeposit, updatedAt: 0 });
+        if (same && before.directDeposit) data.directDeposit = before.directDeposit;
+        const updated = { ...before, ...data, active: $('employeeActive').checked };
         if (i > -1) fresh[i] = updated; else fresh.push(updated);
         saveEmployees(fresh);
 
@@ -180,6 +251,7 @@ function clearAdd() {
     $('addDependents').value = '0';
     resetZone('addDrop1', 'addImage1');
     resetZone('addDrop2', 'addImage2');
+    fillDD('addDd', null);
 }
 
 async function addNew() {
@@ -215,6 +287,7 @@ async function addNew() {
    Start
    --------------------------------------------------------------------- */
 document.addEventListener('DOMContentLoaded', () => {
+    wireDD('dd'); wireDD('addDd');
     // "Edit" button next to the employee picker
     const head = document.querySelector('#weeklyInfoSection .card-head');
     if (head && !$('editEmployeeBtn')) {

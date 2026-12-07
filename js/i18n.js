@@ -68,6 +68,7 @@ const PATTERNS = [
     [/^If (.+) withdrew consent, press$/, 'Si $1 retiró su consentimiento, presione'],
     [/^(.+) · pay stubs$/, '$1 · talones de pago'],
     [/^Employee · inactive$/, 'Empleado · inactivo'],
+    [/^Direct deposit · (.+?)( \(savings\))?$/, (m, a, b) => `Depósito directo · ${a}${b ? ' (ahorros)' : ''}`],
     [/^(.+) was (\d+) days? ago$/, '$1 fue hace $2 días'],
     [/^(.+) is in (\d+) days?$/, 'Faltan $2 días para $1'],
     [/^Today is (.+)!$/, '¡Hoy es $1!']

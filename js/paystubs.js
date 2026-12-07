@@ -115,6 +115,7 @@ function buildModel(rec, all) {
         email: String(emp.email || '').trim(),
         address: emp.address || '',
         ssn: maskSsn(emp.ssn),
+        paidBy: window.PaidBy ? window.PaidBy.label(rec.paidBy) : '',
         filing: status ? `${status}, ${deps} dependent${Number(deps) === 1 ? '' : 's'}` : '',
         start: rec.weekStartDate,
         period: period(rec.weekStartDate),
@@ -200,6 +201,7 @@ function stubHTML(m) {
             ${info('Address', m.address)}${info('Issued', m.issued)}
             ${info('SSN', m.ssn)}${info('Hours', `${m.totalHours} (${m.hoursLine})`)}
             ${info('Filing', m.filing)}${info('YTD hours', `${m.ytdHours} (${m.ytdHoursLine})`)}
+            ${m.paidBy ? info('Paid by', m.paidBy) : ''}
         </dl>
         <table>
             <thead><tr><th>Earnings</th><th class="n">Rate</th><th class="n">Hours</th><th class="n">This period</th><th class="n">Year to date</th></tr></thead>
@@ -317,7 +319,7 @@ function drawStub(doc, m, logo) {
 
     // employee & period
     y += 20;
-    const pairsL = [['EMPLOYEE', m.name], ['ADDRESS', m.address], ['SSN', m.ssn], ['FILING STATUS', m.filing]].filter(p => p[1]);
+    const pairsL = [['EMPLOYEE', m.name], ['ADDRESS', m.address], ['SSN', m.ssn], ['FILING STATUS', m.filing], ['PAID BY', (m.paidBy || '').replace(/·{4}/, '****').replace(' · ', ' - ')]].filter(p => p[1]);
     const pairsR = [['PAY PERIOD', m.period], ['ISSUED', m.issued], ['HOURS', `${m.totalHours} (${m.hoursLine})`], ['YTD HOURS', `${m.ytdHours} (${m.ytdHoursLine})`]].filter(p => p[1]);
     const rowH = 25;
     const drawPairs = (pairs, x, w) => {
@@ -825,7 +827,9 @@ function openModel(m, { unsaved = false } = {}) {
     if (m.kind === 'summary') notes.push(`<span class="chip">${m.count} pay week${m.count === 1 ? '' : 's'} · ${h(m.covered)}</span>`);
     if (m.emailedAt) notes.push(`<span class="chip ok">Emailed to ${h(m.emailedTo || m.email)} on ${h(nice(ymd(new Date(m.emailedAt))))}</span>`);
     else if (!m.email && isAdmin() && !KINDS[m.kind]) notes.push('<span class="chip">No email on file. Add one under Employees to email this stub.</span>');
+    if (!m.kind && window.PaidBy && isAdmin() && !unsaved && rec.id != null) notes.push(window.PaidBy.editorHTML(rec));
     $('stubNote').innerHTML = notes.join(' ');
+    if (!m.kind && window.PaidBy && isAdmin() && !unsaved && rec.id != null) window.PaidBy.wireEditor(rec, () => openStub(rec));
     const emailBtn = $('emailStubButton');
     const canMail = !KINDS[m.kind] || !KINDS[m.kind].canEmail || KINDS[m.kind].canEmail(m) === true;
     emailBtn.disabled = !m.email || !canMail;
@@ -885,7 +889,7 @@ window.displayWeeklyInfo = async function () {
     refreshStubsPage();
     if (!name) {
         strip.innerHTML = '';
-        body.innerHTML = '<tr><td colspan="9" class="empty">Pick an employee to see their pay history.</td></tr>';
+        body.innerHTML = '<tr><td colspan="10" class="empty">Pick an employee to see their pay history.</td></tr>';
         if (typeof displayEmployeeImages === 'function') displayEmployeeImages(null);
         return;
     }
@@ -898,9 +902,10 @@ window.displayWeeklyInfo = async function () {
             <span>📞 <b>${h(emp?.phone || '—')}</b></span>
             <span>✉️ <b>${h(emp?.email || 'no email')}</b></span>
             <span>🏠 <b>${h(emp?.address || '—')}</b></span>
+            ${isAdmin() && emp && window.DirectDeposit && window.DirectDeposit.label(emp) ? `<span>🏦 <b>${h(window.DirectDeposit.label(emp))}</b></span>` : ''}
             ${emp && !isActive(emp) ? '<span class="inactive-badge">Inactive</span>' : ''}`;
         if (!records.length) {
-            body.innerHTML = '<tr><td colspan="9" class="empty">No pay saved for this employee yet.</td></tr>';
+            body.innerHTML = '<tr><td colspan="10" class="empty">No pay saved for this employee yet.</td></tr>';
         } else {
             body.innerHTML = records.map(r => `
                 <tr class="clickable" data-id="${h(r.id)}" title="Open the pay stub">
@@ -909,9 +914,10 @@ window.displayWeeklyInfo = async function () {
                     <td class="num">${fmt(r.grossPay)}</td>
                     <td class="num">${fmt(r.totalDeductions)}</td>
                     <td class="num net-cell">${fmt(r.netPay)}</td>
+                    <td class="paid-cell">${window.PaidBy && r.paidBy ? `${window.PaidBy.icon(r.paidBy)} ${h(window.PaidBy.short(r.paidBy))}` : '<span class="muted">—</span>'}</td>
                 </tr>`).join('');
             const T = records.reduce((t, r) => { addParts(t, r); t.g += n(r.grossPay); t.d += n(r.totalDeductions); t.nt += n(r.netPay); return t; }, { g: 0, d: 0, nt: 0 });
-            body.insertAdjacentHTML('beforeend', `<tr class="total-row"><td>Total (${records.length} week${records.length === 1 ? '' : 's'})</td><td class="num">${hrs(T.regH)}</td><td class="num">${hrs(T.otH)}</td><td class="num">${hrs(T.vacH)}</td><td class="num">${fmt(T.otP)}</td><td class="num">${fmt(T.bonus || 0)}</td><td class="num">${fmt(T.g)}</td><td class="num">${fmt(T.d)}</td><td class="num net-cell">${fmt(T.nt)}</td></tr>`);
+            body.insertAdjacentHTML('beforeend', `<tr class="total-row"><td>Total (${records.length} week${records.length === 1 ? '' : 's'})</td><td class="num">${hrs(T.regH)}</td><td class="num">${hrs(T.otH)}</td><td class="num">${hrs(T.vacH)}</td><td class="num">${fmt(T.otP)}</td><td class="num">${fmt(T.bonus || 0)}</td><td class="num">${fmt(T.g)}</td><td class="num">${fmt(T.d)}</td><td class="num net-cell">${fmt(T.nt)}</td><td></td></tr>`);
             body.querySelectorAll('tr[data-id]').forEach(row => {
                 row.addEventListener('click', () => {
                     const rec = records.find(r => String(r.id) === row.dataset.id);
@@ -922,7 +928,7 @@ window.displayWeeklyInfo = async function () {
         displayEmployeeImages(name);
     } catch (e) {
         console.error(e);
-        body.innerHTML = '<tr><td colspan="9" class="empty">Could not load the pay history.</td></tr>';
+        body.innerHTML = '<tr><td colspan="10" class="empty">Could not load the pay history.</td></tr>';
     }
 };
 

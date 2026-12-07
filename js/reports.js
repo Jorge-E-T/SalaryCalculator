@@ -335,16 +335,16 @@ function detailTable(emps, T) {
    --------------------------------------------------------------------- */
 const r2 = v => Math.round(n(v) * 100) / 100;
 const WEEK_HEAD = ['Employee', 'Week start', 'Week end', 'Regular hours', 'Overtime hours', 'Vacation hours', 'Total hours', 'Regular pay', 'Overtime pay', 'Vacation pay', 'Bonus',
-    'Gross pay', 'Social Security', 'Medicare', '15-T federal tax', 'Bonus tax', 'Total deductions', 'Net pay'];
+    'Gross pay', 'Social Security', 'Medicare', '15-T federal tax', 'Bonus tax', 'Total deductions', 'Net pay', 'Paid by'];
 function weekEnd(s) { const d = day(s); d.setDate(d.getDate() + 6); return ymd(d); }
 function weekRow(r) {
     const p = parts(r);
     return [r.name, r.weekStartDate, weekEnd(r.weekStartDate), r2(p.regH), r2(p.otH), r2(p.vacH), r2(p.regH + p.otH + p.vacH), r2(p.regP), r2(p.otP), r2(p.vacP), r2(p.bonus),
-        r2(r.grossPay), r2(r.socialSecurityTax), r2(r.medicareTax), r2(r.deduction), r2(r.bonusTax), r2(r.totalDeductions), r2(r.netPay)];
+        r2(r.grossPay), r2(r.socialSecurityTax), r2(r.medicareTax), r2(r.deduction), r2(r.bonusTax), r2(r.totalDeductions), r2(r.netPay), window.PaidBy ? window.PaidBy.label(r.paidBy) : ''];
 }
 function totalRow(label, rows) {
     const out = [label, '', ''];
-    for (let i = 3; i < WEEK_HEAD.length; i++) out.push(r2(rows.reduce((a, r) => a + n(r[i]), 0)));
+    for (let i = 3; i < WEEK_HEAD.length; i++) out.push(WEEK_HEAD[i] === 'Paid by' ? '' : r2(rows.reduce((a, r) => a + n(r[i]), 0)));
     return out;
 }
 const colsWide = () => WEEK_HEAD.map((hd, i) => ({ width: i === 0 ? 24 : i < 3 ? 12 : 15 }));
@@ -358,7 +358,7 @@ window.exportEmployeeInfoToExcel = async function () {
     const rows = recs.map(weekRow);
     const sheet = XLSX.utils.aoa_to_sheet([
         ['Name', emp.name || ''], ['Status', isActive(emp) ? 'Active' : 'Inactive'], ['Marital status', emp.maritalStatus || ''], ['Dependents', emp.dependents ?? ''],
-        ['Phone', emp.phone || ''], ['Address', emp.address || ''], ['Email', emp.email || ''], ['SSN', emp.ssn || ''], [],
+        ['Phone', emp.phone || ''], ['Address', emp.address || ''], ['Email', emp.email || ''], ['SSN', emp.ssn || ''], ['Paid by', window.DirectDeposit ? (window.DirectDeposit.label(emp) || 'Paper check') : ''], [],
         WEEK_HEAD, ...rows, [], totalRow('Totals', rows)
     ]);
     sheet['!cols'] = colsWide();
