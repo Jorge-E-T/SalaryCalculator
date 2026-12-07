@@ -31,7 +31,7 @@
     </style>
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=14">
+    <link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><picture><source srcset="icons/logo-mark.png" media="(prefers-reduced-motion: reduce)"><img src="icons/logo-stub.gif" alt=""></picture><b>La Casa De Los Trucos</b><small>Payroll</small><i></i></div>
@@ -257,19 +257,20 @@
                                             <option value="check">Paper check</option>
                                             <option value="direct">Direct deposit</option>
                                         </select></label>
-                                    <label class="field dd-only"><span>Bank name</span><input type="text" id="ddBank" autocomplete="off" placeholder="e.g. Bank of America"></label>
+                                    <label class="field"><span>Bank name</span><input type="text" id="ddBank" autocomplete="off" placeholder="e.g. Bank of America"></label>
                                 </div>
-                                <div class="row3 dd-only">
+                                <div class="row3">
                                     <label class="field"><span>Account type</span>
                                         <select id="ddType"><option value="checking">Checking</option><option value="savings">Savings</option></select></label>
                                     <label class="field"><span>Routing number (9 digits)</span><input type="text" id="ddRouting" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="123456789"></label>
                                     <label class="field"><span>Account number</span><span class="secret-wrap"><input type="text" class="secret" id="ddAccount" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"><button type="button" class="btn-icon secret-eye" data-reveal="ddAccount,ddAccount2" title="Show / hide" aria-label="Show or hide the account number"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
                                 </div>
-                                <div class="row3 dd-only">
+                                <div class="row3">
                                     <span></span><span class="field-hint dd-check" id="ddRoutingCheck"></span>
                                     <label class="field"><span>Type the account number again</span><input type="text" class="secret" id="ddAccount2" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"></label>
                                 </div>
-                                <small class="field-hint dd-only">The routing and account numbers are at the bottom of a check, or on a direct deposit form from the employee's bank. Only admins can see them.</small>
+                                <small class="field-hint dd-saved" id="ddSaved">Paid by paper check. These bank details stay saved for later: choose Direct deposit above whenever you want to use them.</small>
+                                <small class="field-hint">The routing and account numbers are at the bottom of a check, or on a direct deposit form from the employee's bank. Only admins can see them.</small>
                             </fieldset>
                             <label class="check checkbox-label" for="employeeActive">
                                 <input type="checkbox" id="employeeActive" checked> Active (show in employee lists)
@@ -322,19 +323,20 @@
                                             <option value="check">Paper check</option>
                                             <option value="direct">Direct deposit</option>
                                         </select></label>
-                                    <label class="field dd-only"><span>Bank name</span><input type="text" id="addDdBank" autocomplete="off" placeholder="e.g. Bank of America"></label>
+                                    <label class="field"><span>Bank name</span><input type="text" id="addDdBank" autocomplete="off" placeholder="e.g. Bank of America"></label>
                                 </div>
-                                <div class="row3 dd-only">
+                                <div class="row3">
                                     <label class="field"><span>Account type</span>
                                         <select id="addDdType"><option value="checking">Checking</option><option value="savings">Savings</option></select></label>
                                     <label class="field"><span>Routing number (9 digits)</span><input type="text" id="addDdRouting" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="123456789"></label>
                                     <label class="field"><span>Account number</span><span class="secret-wrap"><input type="text" class="secret" id="addDdAccount" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"><button type="button" class="btn-icon secret-eye" data-reveal="addDdAccount,addDdAccount2" title="Show / hide" aria-label="Show or hide the account number"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
                                 </div>
-                                <div class="row3 dd-only">
+                                <div class="row3">
                                     <span></span><span class="field-hint dd-check" id="addDdRoutingCheck"></span>
                                     <label class="field"><span>Type the account number again</span><input type="text" class="secret" id="addDdAccount2" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false"></label>
                                 </div>
-                                <small class="field-hint dd-only">The routing and account numbers are at the bottom of a check, or on a direct deposit form from the employee's bank. Only admins can see them.</small>
+                                <small class="field-hint dd-saved" id="addDdSaved">Paid by paper check. These bank details stay saved for later: choose Direct deposit above whenever you want to use them.</small>
+                                <small class="field-hint">The routing and account numbers are at the bottom of a check, or on a direct deposit form from the employee's bank. Only admins can see them.</small>
                             </fieldset>
                             <div class="image-upload-container">
                                 <div class="image-upload">
@@ -676,10 +678,10 @@
 <script src="firebase-config.js?v=3"></script>
 <script src="js/shared.js?v=1"></script>
 <script src="cloud-sync.js?v=4"></script>
-<script src="js/paystubs.js?v=10"></script>
-<script src="js/employees.js?v=5"></script>
+<script src="js/paystubs.js?v=11"></script>
+<script src="js/employees.js?v=6"></script>
 <script src="js/reports.js?v=8"></script>
-<script src="js/paidby.js?v=1"></script>
+<script src="js/paidby.js?v=2"></script>
 <script src="js/w2.js?v=5"></script>
 <script src="js/taxes.js?v=4"></script>
 <script src="js/vacation.js?v=1"></script>
@@ -687,8 +689,8 @@
 <script src="js/festive.js?v=1"></script>
 <script src="js/sortable.js?v=2"></script>
 <script src="js/ui.js?v=2"></script>
-<script src="js/i18n-es.js?v=6"></script>
-<script src="js/i18n.js?v=2"></script>
+<script src="js/i18n-es.js?v=7"></script>
+<script src="js/i18n.js?v=3"></script>
 <script src="js/resize.js?v=1"></script>
 <script src="js/shell.js?v=9"></script>
 </body>
