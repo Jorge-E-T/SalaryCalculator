@@ -949,3 +949,5 @@ body.rz-dragging, body.rz-dragging * { cursor: ns-resize !important; user-select
 .paid-edit label { display: inline-flex; align-items: center; gap: 6px; }
 .paid-edit select, .paid-edit input { min-height: 32px; padding: 4px 8px; font-size: 13px; width: auto; }
 .paid-edit input { width: 90px; }
+.dd-box:not(.on) input, .dd-box:not(.on) select:not([id$="Method"]) { opacity: .8; }
+.dd-saved { display: block; margin-top: 8px; font-weight: 600; color: var(--ink); }
