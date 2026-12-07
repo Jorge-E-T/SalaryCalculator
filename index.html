@@ -31,7 +31,7 @@
     </style>
     <link rel="stylesheet" href="extras.css?v=3">
     <link rel="stylesheet" href="cloud-sync.css?v=3">
-    <link rel="stylesheet" href="css/app.css?v=15">
+    <link rel="stylesheet" href="css/app.css?v=16">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><picture><source srcset="icons/logo-mark.png" media="(prefers-reduced-motion: reduce)"><img src="icons/logo-stub.gif" alt=""></picture><b>La Casa De Los Trucos</b><small>Payroll</small><i></i></div>
@@ -353,6 +353,34 @@
                                 <button type="button" id="clearAddButton" class="btn">Clear</button>
                             </div>
                         </form>
+                    </details>
+
+                    <!-- EMPLOYEE PROFILES (PDF) -->
+                    <details class="card fold admin-only prof-card" id="profilesFold" data-view="people" open>
+                        <summary><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4"/></svg><span>Employee profiles (PDF)</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+                        <div class="fold-body">
+                            <p class="field-hint">Pick employees and download a PDF with one page each: everything from Edit employee (including the full Social Security number and direct deposit details) and their photos. No pay history.</p>
+                            <div class="prof-toolbar">
+                                <div class="seg" id="profFilter">
+                                    <button type="button" data-f="all" class="on">All <i></i></button>
+                                    <button type="button" data-f="active">Active <i></i></button>
+                                    <button type="button" data-f="inactive">Inactive <i></i></button>
+                                </div>
+                                <input type="text" id="profSearch" placeholder="Search names…" autocomplete="off">
+                            </div>
+                            <div class="bulkbar">
+                                <label class="check"><input type="checkbox" id="profAll"> <span>Select all shown</span></label>
+                                <span class="muted" id="profCount">None selected</span>
+                            </div>
+                            <div class="prof-list" id="profList"></div>
+                            <div class="prof-actions">
+                                <label class="check"><input type="checkbox" id="profMask"> <span>Last 4 digits only (SSN and bank account), for copies that are not for the accountant</span></label>
+                                <div class="btn-row">
+                                    <button type="button" class="btn" id="profOpen" disabled><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Open</button>
+                                    <button type="button" class="btn btn-primary" id="profPdf" disabled><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download PDF</button>
+                                </div>
+                            </div>
+                        </div>
                     </details>
 
                     <!-- SHOW / HIDE employees -->
@@ -682,6 +710,7 @@
 <script src="js/employees.js?v=6"></script>
 <script src="js/reports.js?v=8"></script>
 <script src="js/paidby.js?v=2"></script>
+<script src="js/profiles.js?v=1"></script>
 <script src="js/w2.js?v=5"></script>
 <script src="js/taxes.js?v=4"></script>
 <script src="js/vacation.js?v=1"></script>
@@ -689,7 +718,7 @@
 <script src="js/festive.js?v=1"></script>
 <script src="js/sortable.js?v=2"></script>
 <script src="js/ui.js?v=2"></script>
-<script src="js/i18n-es.js?v=7"></script>
+<script src="js/i18n-es.js?v=8"></script>
 <script src="js/i18n.js?v=3"></script>
 <script src="js/resize.js?v=1"></script>
 <script src="js/shell.js?v=9"></script>
