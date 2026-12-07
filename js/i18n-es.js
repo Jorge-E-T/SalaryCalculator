@@ -894,5 +894,18 @@ window.I18N_ES = {
 "This pay entry is no longer saved.": "Esta entrada de pago ya no está guardada.",
 "Saved: Check #{0}.": "Guardado: Cheque #{0}.",
 "Paid by paper check. These bank details stay saved for later: choose Direct deposit above whenever you want to use them.": "Se le paga con cheque. Estos datos bancarios quedan guardados para más adelante: elija Depósito directo arriba cuando quiera usarlos.",
-"Paper check (bank on file: {0})": "Cheque en papel (banco registrado: {0})"
+"Paper check (bank on file: {0})": "Cheque en papel (banco registrado: {0})",
+"Employee profiles (PDF)": "Perfiles de empleados (PDF)",
+"Pick employees and download a PDF with one page each: everything from Edit employee (including the full Social Security number and direct deposit details) and their photos. No pay history.": "Elija empleados y descargue un PDF con una página para cada uno: todo lo de Editar empleado (incluido el número de Seguro Social completo y los datos de depósito directo) y sus fotos. Sin historial de pagos.",
+"All {0}": "Todos {0}",
+"Active {0}": "Activos {0}",
+"Inactive {0}": "Inactivos {0}",
+"Select all shown": "Seleccionar los que se muestran",
+"None selected": "Ninguno seleccionado",
+"Last {0} digits only (SSN and bank account), for copies that are not for the accountant": "Solo los últimos {0} dígitos (SSN y cuenta bancaria), para copias que no son para el contador",
+"Download PDF": "Descargar PDF",
+"No employees match.": "Ningún empleado coincide.",
+"Pick at least one employee.": "Elija al menos un empleado.",
+"✅ PDF ready: {0} employee profiles.": "✅ PDF listo: {0} perfiles de empleados.",
+"✅ PDF ready: {0} employee profile.": "✅ PDF listo: {0} perfil de empleado."
 };
