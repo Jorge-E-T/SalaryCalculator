@@ -951,3 +951,25 @@ body.rz-dragging, body.rz-dragging * { cursor: ns-resize !important; user-select
 .paid-edit input { width: 90px; }
 .dd-box:not(.on) input, .dd-box:not(.on) select:not([id$="Method"]) { opacity: .8; }
 .dd-saved { display: block; margin-top: 8px; font-weight: 600; color: var(--ink); }
+
+/* ---------- employee profiles ---------- */
+.prof-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 4px; }
+.prof-toolbar input { max-width: 260px; }
+#profFilter i { font-style: normal; font-weight: 800; opacity: .6; margin-left: 2px; }
+.prof-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.prof-tile { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; transition: border-color .15s, box-shadow .15s, background-color .15s, transform .1s; }
+.prof-tile:hover { border-color: var(--line-2); box-shadow: var(--shadow); }
+.prof-tile:active { transform: scale(.98); }
+.prof-tile.on { border-color: var(--pumpkin); background: color-mix(in srgb, var(--pumpkin-soft) 60%, var(--card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pumpkin) 22%, transparent); }
+.prof-tile.inactive .prof-photo { filter: grayscale(.7); opacity: .8; }
+.prof-photo { flex: none; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; background: var(--sunk); display: grid; place-items: center; }
+.prof-photo img { width: 100%; height: 100%; object-fit: cover; }
+.prof-photo span { font: 400 19px var(--f-display); color: var(--primary); }
+.prof-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.prof-info b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-info small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-check { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--pumpkin); color: #fff; display: grid; place-items: center; transform: scale(0); transition: transform .15s cubic-bezier(.2, .8, .2, 1.4); box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.prof-check svg { width: 14px; height: 14px; stroke-width: 3; }
+.prof-tile.on .prof-check { transform: scale(1); }
+.prof-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); }
+.prof-actions .check { max-width: 520px; }
