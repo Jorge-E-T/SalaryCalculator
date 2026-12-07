@@ -17,7 +17,7 @@ const isAdmin = () => !!(typeof currentUser !== 'undefined' && currentUser && cu
 const say = (m, t) => (typeof showToast === 'function' ? showToast(m, t) : alert(m));
 
 const empDD = name => { const e = name && typeof findEmployee === 'function' ? findEmployee(name) : null; return (e && e.directDeposit) || null; };
-const hasBank = dd => !!(dd && dd.method === 'direct' && dd.routing && dd.account);
+const hasBank = dd => !!(dd && digits(dd.routing).length === 9 && digits(dd.account).length >= 4);
 
 // What gets saved on the pay entry
 function make(method, name, check) {
@@ -56,7 +56,7 @@ function syncForm() {
     const opt = sel.querySelector('option[value="direct"]');
     opt.textContent = hasBank(dd) ? `Direct deposit · ${dd.bank || 'bank'} ····${digits(dd.account).slice(-4)}` : 'Direct deposit (no bank on file)';
     opt.disabled = !hasBank(dd);
-    sel.value = hasBank(dd) ? 'direct' : 'check';
+    sel.value = hasBank(dd) && dd.method === 'direct' ? 'direct' : 'check';
     toggleCheck();
 }
 function toggleCheck() {

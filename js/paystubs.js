@@ -902,7 +902,7 @@ window.displayWeeklyInfo = async function () {
             <span>📞 <b>${h(emp?.phone || '—')}</b></span>
             <span>✉️ <b>${h(emp?.email || 'no email')}</b></span>
             <span>🏠 <b>${h(emp?.address || '—')}</b></span>
-            ${isAdmin() && emp && window.DirectDeposit && window.DirectDeposit.label(emp) ? `<span>🏦 <b>${h(window.DirectDeposit.label(emp))}</b></span>` : ''}
+            ${isAdmin() && emp && window.DirectDeposit && window.DirectDeposit.label(emp) ? `<span>${emp.directDeposit && emp.directDeposit.method === 'direct' ? '🏦' : '🧾'} <b>${h(window.DirectDeposit.label(emp))}</b></span>` : ''}
             ${emp && !isActive(emp) ? '<span class="inactive-badge">Inactive</span>' : ''}`;
         if (!records.length) {
             body.innerHTML = '<tr><td colspan="10" class="empty">No pay saved for this employee yet.</td></tr>';

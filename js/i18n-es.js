@@ -892,5 +892,7 @@ window.I18N_ES = {
 "Saved: Paper check.": "Guardado: Cheque en papel.",
 "Saved: not recorded.": "Guardado: sin registrar.",
 "This pay entry is no longer saved.": "Esta entrada de pago ya no está guardada.",
-"Saved: Check #{0}.": "Guardado: Cheque #{0}."
+"Saved: Check #{0}.": "Guardado: Cheque #{0}.",
+"Paid by paper check. These bank details stay saved for later: choose Direct deposit above whenever you want to use them.": "Se le paga con cheque. Estos datos bancarios quedan guardados para más adelante: elija Depósito directo arriba cuando quiera usarlos.",
+"Paper check (bank on file: {0})": "Cheque en papel (banco registrado: {0})"
 };

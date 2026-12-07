@@ -51,22 +51,29 @@ function routingValid(r) {
     return (3 * (n[0] + n[3] + n[6]) + 7 * (n[1] + n[4] + n[7]) + (n[2] + n[5] + n[8])) % 10 === 0;
 }
 const last4 = v => { const d = digits(v); return d ? '····' + d.slice(-4) : ''; };
+const hasBank = dd => !!(dd && digits(dd.routing).length === 9 && digits(dd.account).length >= 4);
 function ddLabel(emp) {
     const dd = emp && emp.directDeposit;
-    if (!dd || dd.method !== 'direct') return dd && dd.method === 'check' ? 'Paper check' : '';
-    return `Direct deposit · ${dd.bank || 'bank'} ${last4(dd.account)}${dd.type === 'savings' ? ' (savings)' : ''}`;
+    if (!dd) return '';
+    if (dd.method === 'direct') return `Direct deposit · ${dd.bank || 'bank'} ${last4(dd.account)}${dd.type === 'savings' ? ' (savings)' : ''}`;
+    return hasBank(dd) ? `Paper check (bank on file: ${dd.bank || 'bank'} ${last4(dd.account)})` : 'Paper check';
 }
+// The bank details are always kept, whichever way the employee is paid,
+// so switching to paper check and back never means typing them again.
 function readDD(px) {
     const v = id => ($(px + id).value || '').trim();
-    const method = $(px + 'Method').value;
-    if (method !== 'direct') return { dd: { method: 'check' }, error: '' };
-    const dd = { method: 'direct', bank: v('Bank'), type: $(px + 'Type').value, routing: digits(v('Routing')), account: digits(v('Account')) };
+    const method = $(px + 'Method').value === 'direct' ? 'direct' : 'check';
+    const dd = { method, bank: v('Bank'), type: $(px + 'Type').value, routing: digits(v('Routing')), account: digits(v('Account')) };
     const again = digits(v('Account2'));
+    const any = dd.bank || dd.routing || dd.account || again;
     let error = '';
-    if (!dd.bank) error = 'Please fill in the bank name.';
-    else if (!routingValid(dd.routing)) error = 'The routing number is not valid. It has 9 digits; check it against a check or the bank\'s direct deposit form.';
-    else if (dd.account.length < 4 || dd.account.length > 17) error = 'The account number should have 4 to 17 digits.';
-    else if (again !== dd.account) error = 'The two account numbers are not the same. Type the account number again.';
+    if (method === 'direct' || any) {
+        if (!dd.bank) error = 'Please fill in the bank name.';
+        else if (!routingValid(dd.routing)) error = 'The routing number is not valid. It has 9 digits; check it against a check or the bank\'s direct deposit form.';
+        else if (dd.account.length < 4 || dd.account.length > 17) error = 'The account number should have 4 to 17 digits.';
+        else if (again !== dd.account) error = 'The two account numbers are not the same. Type the account number again.';
+    }
+    if (!any) { delete dd.bank; delete dd.routing; delete dd.account; delete dd.type; }
     return { dd, error };
 }
 function fillDD(px, dd) {
@@ -84,7 +91,8 @@ function syncDD(px) {
     if (!box) return;
     const on = $(px + 'Method').value === 'direct';
     box.classList.toggle('on', on);
-    box.querySelectorAll('.dd-only').forEach(el => { el.hidden = !on; });
+    const note = $(px + 'Saved');
+    if (note) note.hidden = on;
     const r = digits($(px + 'Routing').value), out = $(px + 'RoutingCheck');
     out.textContent = !r ? '' : r.length < 9 ? `${r.length} of 9 digits` : routingValid(r) ? '✓ Valid routing number' : '✗ Not a valid routing number';
     out.className = 'field-hint dd-check ' + (!r || r.length < 9 ? '' : routingValid(r) ? 'ok' : 'bad');
@@ -98,7 +106,7 @@ function wireDD(px) {
     box.querySelector('.secret-eye').addEventListener('click', () => { box.dataset.reveal = box.dataset.reveal === '1' ? '0' : '1'; syncDD(px); });
     syncDD(px);
 }
-window.DirectDeposit = { routingValid, last4, label: ddLabel };
+window.DirectDeposit = { routingValid, last4, label: ddLabel, hasBank };
 
 /* ---------------------------------------------------------------------
    Reading a form
